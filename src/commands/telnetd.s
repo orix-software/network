@@ -1,3 +1,7 @@
+.define telnet_size_buffer 100
+
+.define TELNET_SOCKET_ID CH395_SOCKET1
+.define MAX_LENGTH_TELNETD_COMMAND 100
 .proc _telnetd
     lda     stack_ip_started_flag
     bne     @start
@@ -9,122 +13,277 @@
 
 @start:
     ; Close socket
-    lda     #CH395_SOCKET0 ; socket 0
+
+    malloc 100,ptr3
+
+    lda     #TELNET_SOCKET_ID ; socket 0
     jsr     _ch395_close_socket_sn
 
-  ;  lda     #CH395_SOCKET0 ; socket 0
-   ; jsr     _ch395_clear_recv_buf_sn
-
+    lda     #<100
+    ldy     #>100
+    BRK_KERNEL XMALLOC
+    sta     ptr2
+    sty     ptr2+1
 
 ; Set proto
-    lda     #CH395_SOCKET0
+    lda     #TELNET_SOCKET_ID
     ldx     #CH395_PROTO_TYPE_TCP
     jsr     _ch395_set_proto_type_sn
 
-    ; Set ip address
-    ;ldy     #<ip_to_reach
-    ;ldx     #>ip_to_reach
-    ;lda     #CH395_SOCKET0 ; socket 0
-    ;jsr     _ch395_set_ip_addr_sn
-
     ; dest port
-    lda     #CH395_SOCKET0 ; socket 0
+    lda     #TELNET_SOCKET_ID ; socket 0
     ldx     #>23
     ldy     #<23
-    jsr     _ch395_set_des_port_sn
-    
-    ; source port
-    ;lda     #CH395_SOCKET0 ; socket 0
-    ;ldx     #>200
-    ;ldy     #<200
-    ;jsr     _ch395_set_sour_port_sn    
+    jsr     _ch395_set_sour_port_sn    
     
     ; Open socket
-    lda     #CH395_SOCKET0 ; socket 0
+    lda     #TELNET_SOCKET_ID ; socket 0
     jsr     _ch395_open_socket_sn
 
     ; Waiting status 
 @waiting_for_socket:
-    lda     #'O'    
-    BRK_KERNEL XWR0
     jsr     _ch395_get_cmd_status
     cmp     #CH395_ERR_SUCCESS
     bne     @waiting_for_socket
     
-    lda     #CH395_SOCKET0 ; socket 0
+    lda     #TELNET_SOCKET_ID ; socket 0
     jsr     _ch395_tcp_listen_sn
 
 @waiting_for_listen:
-    lda     #'L'    
-    BRK_KERNEL XWR0
+
     jsr     _ch395_get_cmd_status
     cmp     #CH395_ERR_SUCCESS
     bne     @waiting_for_listen
 
 
-  ;  jsr     _ch395_tcp_connect_sn
-;@socket_opened:
-    ;lda     #'T'    
-    ;BRK_KERNEL XWR0
+
+    lda     #<str_waiting_for_client
+    ldy     #>str_waiting_for_client
+    BRK_KERNEL XWSTR0
 
 @wait_connection:    
 
-    ;lda     #CH395_SOCKET0 ; socket 0
-    ;jsr     _ch395_get_int_status_sn
-    jsr     _ch395_get_phy_status
-    ;jsr     _ch395_get_glob_int_status
-    ;stx     pouet
-    pha
-    ldy     #$00
-    ldx     #$02
-    BRK_KERNEL XDECIM
-   ; lda     pouet
-    ;ldy     #$00
-    ;ldx     #$02
-    ;BRK_KERNEL XDECIM    
-    pla
-    jmp     @wait_connection
+    lda     #TELNET_SOCKET_ID ; socket 0
+    jsr     _ch395_get_int_status_sn
+
     and     #CH395_SINT_STAT_CONNECT
     cmp     #CH395_SINT_STAT_CONNECT ; Success
     bne     @wait_connection
 
-    lda     #$11
-    sta     $bb80
-    rts
-pouet:
-    .res 1
+    lda     #<str_connexion_from
+    ldy     #>str_connexion_from
+    BRK_KERNEL XWSTR0
+
+    ldx     #>remote_ip_info
+    ldy     #<remote_ip_info
+
+    lda     #TELNET_SOCKET_ID 
+    jsr     _ch395_get_remot_ipp_sn
+
+
+    ldx     #$00
+@L1:    
+    stx     saveX
+   
     
-    jsr     _ch395_get_cmd_status
-    cmp     #CH395_ERR_SUCCESS
-;    bne     @socket_opened
+    lda     remote_ip_info,x
+    ldy     #$00
+    ldx     #$01
+    BRK_KERNEL XDECIM
+    
+    ldx     saveX
+    inx
 
-    ldx     #$00 ; FIXME socket
-    lda     #CH395_PROTO_TYPE_TCP
-    sta     socket_proto,x
+    cpx     #4
+    beq     @out
+    
+    php
+    lda     #'.'
+    BRK_KERNEL XWR0
+    plp
+    
+    bne     @L1
+@out:
+
+    lda     #':'
+    BRK_KERNEL XWR0
+
+    ; Display dest port
+    lda     remote_ip_info+4
+    ldy     remote_ip_info+5
+    ldx     #$03
+    BRK_KERNEL XDECIM
+
+    BRK_KERNEL XCRLF
 
 
-    lda     #CH395_SOCKET0 ; socket 0
-    ldx     #>urlToCall
+; Sending auth (login)
+@start_transaction:
+    lda     #TELNET_SOCKET_ID ; socket 0
+    ldx     #>str_login
     stx     ptr1+1
-    ldx     #<urlToCall
+    ldx     #<str_login
     stx     ptr1
-    ldy     #<9
-    ldx     #>9
+    ldy     #<14
+    ldx     #>14
     jsr     _ch395_write_send_buf_sn
 
-    ; Waiting for status intrrupt
-@wait_response_socket:    
-    lda     #CH395_SOCKET0 ; socket 0
-    jsr     _ch395_get_int_status_sn
-    cmp     #$00 ; Success
-    bne     @wait_response_socket
+@waiting_for_login_output:
+    lda     #TELNET_SOCKET_ID ; socket 0
+    jsr     _ch395_get_int_status_sn   
+    and     #CH395_SINT_STAT_SENBUF_FREE
+    cmp     #CH395_SINT_STAT_SENBUF_FREE
+    bne     @waiting_for_login_output
 
-; Read now
-    lda     #CH395_SOCKET0 ; socket 0
-    jsr     _ch395_get_recv_len_sn
+@waiting_for_login:
+ 
+
+    jsr     @read_telnet_socket  ; read login
+    cmp     #$00
+    beq     @exit
+    cmp     #$01
+    beq     @login_inserted
+
+
+    ; Copy login inserted
+@login_inserted:
+    ldx     #$00
+@copy_login:    
+    lda     buffer,x
+    sta     login_send,x
+    inx
+    cpx     #08
+    bne     @copy_login
+
+
+
+
+    lda     #TELNET_SOCKET_ID ; socket 0
+    ldx     #>str_password
+    stx     ptr1+1
+    ldx     #<str_password
+    stx     ptr1
+    ldy     #<11
+    ldx     #>11
+    jsr     _ch395_write_send_buf_sn
+
+@waiting_for_password:
+    jsr     @read_telnet_socket  ; read login
+    cmp     #$00
+    beq     @exit
+    cmp     #$01
+    beq     @password_inserted
+
+@password_inserted:
+
+
+
+    ldx     #$FF
+@check_char:
+    inx
+    cpx     #08
+    beq     @good_login
+    lda     login_send,x
+
+    cmp     login,x
+    bne     @authorization_failed
+    beq     @check_char
+
+
+@good_login:
+    ldx     #$FF
+@check_char_pwd:
+    inx
+    cpx     #08
+    beq     @good_password
+    lda     buffer,x
+    cmp     pwd,x
+    bne     @authorization_failed
+    beq     @check_char_pwd
+
+@good_password:
+    lda     #$13
+    sta     $bb80+40
+    lda     #TELNET_SOCKET_ID ; socket 0
+    ldx     #>prompt
+    stx     ptr1+1
+    ldx     #<prompt
+    stx     ptr1
+    ldy     #<2
+    ldx     #>2
+    jsr     _ch395_write_send_buf_sn
+
+@read_commands:
+    jsr     @read_telnet_socket  ; read login
+    cmp     #$00
+    beq     @exit
+    cmp     #$01
+    beq     @execute
+
+    bne     @read_commands
+@exit:
+    rts
+@execute:
+
+    ldy     #$00
+@prepare_for_exec:    
+    lda     buffer,y
+    cmp     #$0A
+    beq     @end_of_copy_exec
+    cmp     #$0D
+    beq     @end_of_copy_exec    
+    cmp     #$00
+    beq     @end_of_copy_exec        
+    sta     (ptr3),y
     
+    iny
+    cpy     #MAX_LENGTH_TELNETD_COMMAND
+    bne     @prepare_for_exec
+@end_of_copy_exec:
+    lda     #$00
+    sta     (ptr3),y
+
+
+    lda     ptr3
+    ldy     ptr3+1
+    BRK_KERNEL XWSTR0
+
+    lda     ptr3
+    ldy     ptr3+1
+
+    BRK_KERNEL XEXEC
+    jmp     @read_commands    
+
+@authorization_failed:
+
+
+    jmp     @start_transaction
+
+
+
+@read_telnet_socket:
+
+
+    BRK_KERNEL XRD0
+    asl     KBDCTC
+    bcc     @no_ctrl
+@close_socket:
+    ; Close socket
+    lda     #TELNET_SOCKET_ID 
+    jsr     _ch395_close_socket_sn
+    lda     #$00 ; Send exit value
+    rts
+
+    ; exit
+@no_ctrl:    
+    lda     #TELNET_SOCKET_ID ; socket 0
+    jsr     _ch395_get_recv_len_sn
+    cmp     #$00
+    beq     @read_telnet_socket
+
     sta     length_receveived
     stx     length_receveived+1
+
 
     ; Read buffer
 
@@ -133,43 +292,62 @@ pouet:
     lda     #>buffer
     sta     ptr1+1
 
-    lda     #CH395_SOCKET0 ; socket 0
+    lda     #TELNET_SOCKET_ID ; socket 0
     
-    ldx     #>curl_buffer
-    ldy     #<curl_buffer
+    ldx     #>telnet_size_buffer
+    ldy     #<telnet_size_buffer
 
     jsr     _ch395_read_recv_buf_sn
 
     ; Now displays
     ldx     #$00
-@L12:    
+@L16:    
     lda     buffer,x
     BRK_KERNEL XWR0
     inx
-    cpx     #curl_buffer
-    bne     @L12
+    cpx     length_receveived
+    bne     @L16
 
-    ; read next buffer
+    lda     #$01 ; Normal execution
 
-    ; Close socket
-    lda     #CH395_SOCKET0 
-    jsr     _ch395_close_socket_sn
 
     rts
 
 
+remote_ip_info: 
+    .res 6
+
+str_authorization_failed:
+    .byte "Authorization failed",$0A,$0D,00
+str_connexion_from:
+    .byte "Connection established from ",$00
+str_waiting_for_client:
+    .byte "Waiting for client ...",$0D,$0A,$00
+
 str_no_networking:
     .byte "Network is not started",$0D,$0A,$00
 
-ip_to_reach:
-    .byte  $c0,$A8,$01,$4B
+login_send:
+    .res 9
+password_send:
+    .res 9    
 
-urlToCall:
-    .byte "GET /",$0D,$0A,$0D,$0A
+str_login:
+    .byte "Orix Login : ",0
+str_password:
+    .byte "Password : ",0
+login: 
+    .asciiz "networks"
+pwd: 
+    .asciiz "tototiti"
+saveX:
+    .res 1
 buffer:
-    .res    curl_buffer
+    .res    telnet_size_buffer
 length_receveived:
     .res 2
+prompt:
+    .byte "/#",0
 
     rts
 .endproc

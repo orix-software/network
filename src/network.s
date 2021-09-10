@@ -1,7 +1,7 @@
-;.include   "../dependencies/orix-sdk/macros/SDK.mac"
+.include   "../dependencies/orix-sdk/macros/SDK.mac"
 ;.include   "../libs/usr/arch/include/twil.inc"
 
-
+XEXEC = $63
 ;.define FROM_ASSEMBLY  ; For CH395 lib
 
 .include   "telestrat.inc"
@@ -18,6 +18,8 @@ FROM_ASSEMBLY    = 0
 
 ;.exportzp 
 ptr1 := $80
+ptr2 := $82
+ptr3 := $84
 
 NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT = 255
 NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
@@ -192,6 +194,7 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 .include "../dependencies/ch395-lib/src/6502/_ch395_close_socket_sn.s"
 .include "../dependencies/ch395-lib/src/6502/_ch395_clear_recv_buf_sn.s"
 .include "../dependencies/ch395-lib/src/6502/_ch395_get_dhcp_status.s"
+.include "../dependencies/ch395-lib/src/6502/_ch395_get_remot_ipp_sn.s"
 
 
 
