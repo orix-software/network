@@ -54,17 +54,25 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
     ; Starting stack
     jsr     _ch395_init
 
-    ; Waiting for stack ...
+    ; Waiting for stack ... 
+    ; If stack does not answer after the counters in X and Y, then we displays a message, and we reset the chip
     ldy     #NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT
+    
+@start_init:
+    ldx     #NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT
 @loop:    
     jsr     _ch395_get_cmd_status
     cmp     #$00
     beq     @check_cable
-    cmp     #CH395_ERR_BUSY
-    beq     @loop
+
 @next_check:
+
+    dex
+    bne     @loop
+
     dey
     bne     @loop
+    
 
     ; Set that stack of CH395 is not initialized
     lda     #$00
@@ -74,6 +82,7 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
     ldy     #>str_impossible_to_start_stack
     BRK_KERNEL XWSTR0
   
+    jsr     _ch395_reset_all ; Reset the chip, in that case, if chip is in unstable state, we can restart again network
 
     ; Error
     rts
@@ -82,6 +91,7 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
     lda     #<str_chip_network_not_found
     ldy     #>str_chip_network_not_found
     BRK_KERNEL XWSTR0
+    jsr     _ch395_reset_all
     rts    
 
 

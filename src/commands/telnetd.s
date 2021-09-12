@@ -119,6 +119,9 @@
 
 ; Sending auth (login)
 @start_transaction:
+    lda     auth_disabled
+    bne     @no_auth
+
     lda     #TELNET_SOCKET_ID ; socket 0
     ldx     #>str_login
     stx     ptr1+1
@@ -201,20 +204,21 @@
     bne     @authorization_failed
     beq     @check_char_pwd
 
+
 @good_password:
-    lda     #$13
-    sta     $bb80+40
-    lda     #TELNET_SOCKET_ID ; socket 0
-    ldx     #>prompt
-    stx     ptr1+1
-    ldx     #<prompt
-    stx     ptr1
-    ldy     #<2
-    ldx     #>2
-    jsr     _ch395_write_send_buf_sn
+
+
+
+@no_auth:
+   ; jmp     @exit
+    lda     #$83   ; WRITE socket
+    BRK_KERNEL     XOP0
+
+@restart_line:
+    jsr     @displays_prompt
 
 @read_commands:
-    jsr     @read_telnet_socket  ; read login
+    jsr     @read_telnet_socket  
     cmp     #$00
     beq     @exit
     cmp     #$01
@@ -222,8 +226,13 @@
 
     bne     @read_commands
 @exit:
-    rts
+
+
+
 @execute:
+
+    lda     #$11
+    sta     $bb80
 
     ldy     #$00
 @prepare_for_exec:    
@@ -235,6 +244,7 @@
     cmp     #$00
     beq     @end_of_copy_exec        
     sta     (ptr3),y
+    sta     $bb80+80,y
     
     iny
     cpy     #MAX_LENGTH_TELNETD_COMMAND
@@ -243,27 +253,26 @@
     lda     #$00
     sta     (ptr3),y
 
+;    lda     ptr3
+ ;   ldy     ptr3+1
+  ;  BRK_KERNEL XWSTR0
 
-    lda     ptr3
-    ldy     ptr3+1
-    BRK_KERNEL XWSTR0
+
 
     lda     ptr3
     ldy     ptr3+1
 
     BRK_KERNEL XEXEC
-    jmp     @read_commands    
+
+
+
+
+    jmp     @restart_line
 
 @authorization_failed:
-
-
     jmp     @start_transaction
 
-
-
 @read_telnet_socket:
-
-
     BRK_KERNEL XRD0
     asl     KBDCTC
     bcc     @no_ctrl
@@ -299,20 +308,52 @@
 
     jsr     _ch395_read_recv_buf_sn
 
-    ; Now displays
-    ldx     #$00
-@L16:    
-    lda     buffer,x
-    BRK_KERNEL XWR0
-    inx
-    cpx     length_receveived
-    bne     @L16
-
     lda     #$01 ; Normal execution
+    rts
+
+    ; Now displays
+   ; ldx     #$00
+;@L16:    
+ ;   lda     buffer,x
+  ;  BRK_KERNEL XWR0
+   ; inx
+    ;cpx     length_receveived
+    ;bne     @L16
+
+    ;lda     #$01 ; Normal execution
+
+
+    ;rts
+
+@open_to_socket:
+    ;BRK_KERNEL     XCL0
+; Let's open network channel
+;    lda     #XKBD
+ ;   BRK_KERNEL     XOP0
+
+  ;  lda     #$81
+   ; BRK_KERNEL     XOP0
 
 
     rts
 
+@displays_prompt:
+
+    lda     #TELNET_SOCKET_ID ; socket 0
+    ldx     #>prompt
+    stx     ptr1+1
+    ldx     #<prompt
+    stx     ptr1
+    ldy     #<2
+    ldx     #>2
+    jsr     _ch395_write_send_buf_sn
+@waiting_for_prompt_output:
+    lda     #TELNET_SOCKET_ID ; socket 0
+    jsr     _ch395_get_int_status_sn   
+    and     #CH395_SINT_STAT_SEND_OK
+    cmp     #CH395_SINT_STAT_SEND_OK
+    bne     @waiting_for_prompt_output    
+    rts
 
 remote_ip_info: 
     .res 6
@@ -348,6 +389,8 @@ length_receveived:
     .res 2
 prompt:
     .byte "/#",0
+auth_disabled:
+    .byte 1
 
     rts
 .endproc
