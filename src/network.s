@@ -1,12 +1,15 @@
 .include   "../dependencies/orix-sdk/macros/SDK.mac"
 ;.include   "../libs/usr/arch/include/twil.inc"
 
+
+
 XEXEC = $63
 ;.define FROM_ASSEMBLY  ; For CH395 lib
 
 .include   "telestrat.inc"
 .include   "fcntl.inc"
 .include   "cpu.mac"
+.include   "errno.inc"              ; from cc65
 
 
 .macro  BRK_KERNEL   value
@@ -24,6 +27,8 @@ ptr3 := $84
 NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT = 255
 NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 
+NETWORK_MAX_SOCKET = 4
+
 .org $c000
 
 .code
@@ -36,6 +41,7 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
     jmp     network_start
 
 .proc network_start
+    jsr     init_bank
     lda     #<str_starting_network
     ldy     #>str_starting_network
     BRK_KERNEL XWSTR0
@@ -51,6 +57,10 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
     jsr     _ch395_check_exist
     cmp     #$AA
     bne     @ch395_not_found
+
+    ; Set autoclose socket : 
+    lda     #CH395_FUN_PARA_FLAG_SOCKET_CLOSE
+    jsr     _ch395_set_fun_para
     ; Starting stack
     jsr     _ch395_init
 
@@ -205,25 +215,79 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 .include "../dependencies/ch395-lib/src/6502/_ch395_clear_recv_buf_sn.s"
 .include "../dependencies/ch395-lib/src/6502/_ch395_get_dhcp_status.s"
 .include "../dependencies/ch395-lib/src/6502/_ch395_get_remot_ipp_sn.s"
+.include "../dependencies/ch395-lib/src/6502/_ch395_set_fun_para.s"
+.include "../dependencies/ch395-lib/src/6502/_ch395_tcp_disconnect_sn.s"
+
+.include "include/socket.inc"
 
 
 
+str_oom:
+    .asciiz "OOM"
 
-
-
-
-
-
+str_no_networking:
+    .byte "Network is not started",$0D,$0A,$00
 ; Socket
 .include "../dependencies/ch395-lib/src/6502/_ch395_get_int_status_sn.s"
 .include "../dependencies/ch395-lib/src/6502/_ch395_get_socket_status_sn.s"
 
 
-.include "commands/curl.s"
-.include "commands/netstat.s"
-.include "commands/telnetd.s"
-.include "commands/ifconfig.s"
+.include "commands/_curl.s"
+.include "commands/_netstat.s"
+.include "commands/_telnetd.s"
+.include "commands/_ifconfig.s"
 .include "commands/_ndebug.s"
+.include "commands/_dig.s"
+.include "functions/resolver.s"
+.include "functions/_socket.s"
+.include "functions/_socketclose.s"
+.include "functions/_connect.s"
+
+
+.proc init_bank
+    ldx     #$00
+    lda     #$00
+@loop:    
+    sta     socket_state,x
+    inx
+    cpx     #NETWORK_MAX_SOCKET
+    bne     @loop
+    rts
+.endproc
+
+; A and Y contains ptr of ip
+.proc   init_ip_sn
+    sta     __modify+1
+    sty     __modify+2
+    ; X contains socket id
+    ; Multiplicate to 4
+    txa
+    asl
+    asl
+    asl
+    asl
+    tay
+    ldx     #$00
+__modify:
+    lda     $dead,x
+    sta     conntrack_ip,y
+    iny
+    inx
+    cpx     #$04 ; Length of an ip
+    bne     __modify
+
+    rts
+.endproc
+
+
+
+;conntrack_ip:
+    ;.res 4*NETWORK_MAX_SOCKET
+;conntrack_dest_port:
+    ;.res NETWORK_MAX_SOCKET
+;conntrack_src_port:
+    ;.res NETWORK_MAX_SOCKET     
+
 
 ; Vars 
 mac_address_str:
@@ -233,13 +297,21 @@ ip_str:
 stack_ip_started_flag:
     .res 1    
 
+conntrack_ip:
+    .res 4*NETWORK_MAX_SOCKET
+conntrack_dest_port:
+    .res NETWORK_MAX_SOCKET
+conntrack_src_port:
+    .res NETWORK_MAX_SOCKET    
 
 ; CH395_PROTO_TYPE_TCP etc
 socket_proto:
     .byte 255,255,255,255,255,255,255,255
 
-
-
+str_socket_busy:
+    .byte $0D,$0A,"Socket busy",$0D,$0A,$00
+str_socket_use:
+    .byte $0D,$0A,"Socket still used",$0D,$0A,0    
 str_starting_network:
     .byte $0D,$0A,"Starting network ",0
 str_starting_dhcp:
@@ -271,6 +343,8 @@ command3_str:
     .asciiz "ifcfg"
 command4_str:    
     .asciiz "nd"    
+command5_str:    
+    .asciiz "dig"
 
 commands_text:
     .addr command0_str
@@ -278,6 +352,7 @@ commands_text:
     .addr command2_str        
     .addr command3_str        
     .addr command4_str
+    .addr command5_str
 
 commands_address:
     .addr _netstat
@@ -285,6 +360,7 @@ commands_address:
     .addr _telnetd
     .addr _ifconfig
     .addr _nd 
+    .addr _dig    
 
 commands_version:
         .ASCIIZ "0.0.1"
@@ -318,7 +394,7 @@ list_commands:
         .addr command0_str
 ; $fff7
 number_of_commands:
-        .byt 5
+        .byt 6
 signature_address:
         .word   rom_signature
 

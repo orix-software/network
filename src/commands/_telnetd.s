@@ -74,8 +74,8 @@
     ldy     #>str_connexion_from
     BRK_KERNEL XWSTR0
 
-    ldx     #>remote_ip_info
-    ldy     #<remote_ip_info
+    ldx     #>@remote_ip_info
+    ldy     #<@remote_ip_info
 
     lda     #TELNET_SOCKET_ID 
     jsr     _ch395_get_remot_ipp_sn
@@ -86,7 +86,7 @@
     stx     saveX
    
     
-    lda     remote_ip_info,x
+    lda     @remote_ip_info,x
     ldy     #$00
     ldx     #$01
     BRK_KERNEL XDECIM
@@ -109,8 +109,8 @@
     BRK_KERNEL XWR0
 
     ; Display dest port
-    lda     remote_ip_info+4
-    ldy     remote_ip_info+5
+    lda     @remote_ip_info+4
+    ldy     @remote_ip_info+5
     ldx     #$03
     BRK_KERNEL XDECIM
 
@@ -231,8 +231,8 @@
 
 @execute:
 
-    lda     #$11
-    sta     $bb80
+  ;  lda     #$11
+;    sta     $bb80
 
     ldy     #$00
 @prepare_for_exec:    
@@ -253,24 +253,47 @@
     lda     #$00
     sta     (ptr3),y
 
-;    lda     ptr3
- ;   ldy     ptr3+1
-  ;  BRK_KERNEL XWSTR0
-
-
-
     lda     ptr3
     ldy     ptr3+1
 
     BRK_KERNEL XEXEC
 
+    cmp    #EOK
+    beq    @restart_line
+    cmp    #ENOMEM 
+    bne    @check_too_many_open_files
+    print  @str_oom
+    jmp    @restart_line
 
-
-
-    jmp     @restart_line
 
 @authorization_failed:
     jmp     @start_transaction
+
+
+
+@check_too_many_open_files:
+   cmp    #EMFILE
+   bne    @check_i_o_error
+   print  @str_too_many_open_files
+   jmp    @restart_line
+@check_i_o_error:
+   cmp    #EIO 
+   bne    @check_format_error
+   print  @str_i_o_error
+   jmp    @restart_line
+@check_format_error:    
+    cmp    #ENOEXEC
+    bne    @close_and_exit
+    print  @str_enoexec
+    jmp    @restart_line
+
+@close_and_exit:    
+    jsr    @close_socket
+    rts
+
+
+
+
 
 @read_telnet_socket:
     BRK_KERNEL XRD0
@@ -311,31 +334,9 @@
     lda     #$01 ; Normal execution
     rts
 
-    ; Now displays
-   ; ldx     #$00
-;@L16:    
- ;   lda     buffer,x
-  ;  BRK_KERNEL XWR0
-   ; inx
-    ;cpx     length_receveived
-    ;bne     @L16
-
-    ;lda     #$01 ; Normal execution
 
 
-    ;rts
 
-@open_to_socket:
-    ;BRK_KERNEL     XCL0
-; Let's open network channel
-;    lda     #XKBD
- ;   BRK_KERNEL     XOP0
-
-  ;  lda     #$81
-   ; BRK_KERNEL     XOP0
-
-
-    rts
 
 @displays_prompt:
 
@@ -355,9 +356,16 @@
     bne     @waiting_for_prompt_output    
     rts
 
-remote_ip_info: 
+@remote_ip_info: 
     .res 6
-
+@str_i_o_error:
+    .byte "I/O error",$0D,$0A,$00    
+@str_too_many_open_files:
+    .byte "Too many open files",$0D,$0A,$00
+@str_oom:
+    .byte "OOM",$0D,$0A,$00
+@str_enoexec:
+    .byte "enoexec",$0D,$0A,$00
 str_authorization_failed:
     .byte "Authorization failed",$0A,$0D,00
 str_connexion_from:
