@@ -5,13 +5,6 @@
 
 .proc _resolver
 
-    ; Close socket
-    lda     #CH395_SOCKET1 ; socket 0
-    jsr     _ch395_close_socket_sn
-
-    lda     #CH395_SOCKET1 ; socket 0
-    jsr     _ch395_clear_recv_buf_sn
-
 ; unsigned char socket(unsigned char domain, unsigned char type, unsigned char protocol);
 ; protocol : A 
 ; type : X

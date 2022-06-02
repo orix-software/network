@@ -6,7 +6,7 @@
     lda     #<ifconfig_header
     ldy     #>ifconfig_header
     BRK_KERNEL XWSTR0
-    
+
     lda     #<mac_address_str
     ldx     #>mac_address_str
     jsr     _ch395_get_mac_adress
@@ -16,24 +16,21 @@
     ;stx     saveX
 @L2:
     ;ldx     saveX
-    
-    
+
     lda     mac_address_str,x
     BRK_KERNEL XHEXA
     BRK_KERNEL XWR0
     tya
     BRK_KERNEL XWR0
-    
-    
-    
+
     inx
-    cpx     #6
+    cpx     #$06
     beq     @out2
     php
     lda     #':'
     BRK_KERNEL XWR0
     plp
-    
+
     bne     @L2
 
 @out2:
@@ -42,34 +39,33 @@
     lda     #<ifconfig_inet
     ldy     #>ifconfig_inet
     BRK_KERNEL XWSTR0
-    
 
 
-    ;lda     #<ip_str
-    ;ldx     #>ip_str
-    ;jsr     _ch395_get_ip_inf
+
+    lda     #<ip_str
+    ldx     #>ip_str
+    jsr     _ch395_get_ip_inf
 
     ldx     #$00
-@L1:    
+@L1:
     stx     saveX
-   
-    
+
     lda     ip_str,x
     ldy     #$00
     ldx     #$01
     BRK_KERNEL XDECIM
-    
+
     ldx     saveX
     inx
 
     cpx     #4
     beq     @out
-    
+
     php
     lda     #'.'
     BRK_KERNEL XWR0
     plp
-    
+
     bne     @L1
 @out:
 

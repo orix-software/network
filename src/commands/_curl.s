@@ -1,7 +1,9 @@
 
-.define curl_buffer 5
+
 
 .define curl_buffer_size_main_memory 4096
+
+curl_debug=0
 
 .proc _curl
     lda     stack_ip_started_flag
@@ -14,9 +16,7 @@
 
 @start:
     malloc curl_buffer_size_main_memory,main_buffer_ptr,str_oom
-    
-    lda    #$01
-    sta    getFinished
+
 
     lda    #$00
     sta    iter
@@ -28,14 +28,7 @@
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_clear_recv_buf_sn
 
-;@socket_buffer_cleared:
-    ;lda     #CH395_SOCKET0 ; socket 0
-    ;jsr     _ch395_get_cmd_status
-    ;cmp     #CH395_ERR_SUCCESS
-    ;bne     @socket_buffer_cleared
-
-
-; Set proto
+    ; Set proto
     lda     #CH395_SOCKET0
     ldx     #CH395_PROTO_TYPE_TCP
     jsr     _ch395_set_proto_type_sn
@@ -51,18 +44,18 @@
     ldx     #>80
     ldy     #<80
     jsr     _ch395_set_des_port_sn
-    
+
     ; source port
     lda     #CH395_SOCKET0 ; socket 0
     ldx     #>200
     ldy     #<200
-    jsr     _ch395_set_sour_port_sn    
-    
+    jsr     _ch395_set_sour_port_sn
+
     ; Open socket
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_open_socket_sn
 
-    ; Waiting status 
+    ; Waiting status
 @waiting_for_socket:
     jsr     _ch395_get_cmd_status
     pha
@@ -71,7 +64,7 @@
     BRK_KERNEL XDECIM
     lda     #'A'
     BRK_KERNEL XWR0
-    
+
     pla
     cmp     #CH395_ERR_USE
     beq     @socket_used
@@ -85,10 +78,10 @@
 @socket_used:
     print   str_socket_use
     rts
-@check_socket_others_err:    
+@check_socket_others_err:
     cmp     #CH395_ERR_SUCCESS
     bne     @waiting_for_socket
-    
+
     jsr     _ch395_tcp_connect_sn
 @waiting_for_tcp_connect:
     jsr     _ch395_get_cmd_status
@@ -96,22 +89,42 @@
     bne     @waiting_for_tcp_connect
 
 
-    print   str_int_status_sn_after_tcp_connect
+
 ; Waiting for connection
+    ldx     #$00
 @waiting_for_connection:
+    stx     save_x
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_get_int_status_sn
+    cmp     #$00
+    beq     @closed
+
+.ifdef curl_debug
+    pha
+    print   str_int_status_sn_after_tcp_connect
+    pla
     pha
     ldx     #$02
     ldy     #$00
     BRK_KERNEL XDECIM
     BRK_KERNEL XCRLF
-    pla   
+    pla
+.endif
+
     and     #CH395_SINT_STAT_CONNECT
     cmp     #CH395_SINT_STAT_CONNECT
+    beq     @closed
+    ldx     save_x
+    inx
+    cpx     #$FF
     bne     @waiting_for_connection
 
+.ifdef curl_debug
+    print str_cannot_connect_to_tcp_socket
+.endif
+    rts
 
+@closed:
     ldx     #$00 ; FIXME socket
     lda     #CH395_PROTO_TYPE_TCP
     sta     socket_proto,x
@@ -126,17 +139,24 @@
     ldx     #>9
     jsr     _ch395_write_send_buf_sn
 
+.ifdef curl_debug
     print   str_int_status_sn_after_write
+.endif
+
 @waiting_for_output:
     lda     #CH395_SOCKET0 ; socket 0
-    jsr     _ch395_get_int_status_sn   
+    jsr     _ch395_get_int_status_sn
+
+.ifdef curl_debug
     pha
     ldx     #$02
     stx     DEFAFF
     ldy     #$00
     BRK_KERNEL XDECIM
     BRK_KERNEL XCRLF
-    pla   
+    pla
+.endif
+
     and     #CH395_SINT_STAT_SENBUF_FREE
     cmp     #CH395_SINT_STAT_SENBUF_FREE
     bne     @waiting_for_output
@@ -150,187 +170,107 @@
     ; Copy filename to buffer
 
     ldy     #$00
-@loop_copy:    
+@loop_copy:
     lda     filename,y
     beq     @out
     sta     (ptr1),y
-    iny     
+    iny
     bne     @loop_copy
-@out:    
+@out:
     sta     (ptr1),y
-    fopen   (ptr1), O_WRONLY ;  ,,fd,str_oom ; [,oom_msg_ptr] [,fail_value]
+
+    unlink (ptr1)
+
+    fopen   (ptr1), O_WRONLY|O_CREAT ;  ,,fd,str_oom ; [,oom_msg_ptr] [,fail_value]
     cmp     #$FF
     bne     @filefound
     cpx     #$FF
-    bne     @filefound    
-    beq     @filenotfound
+    bne     @filefound
+    ; error filenotfound
+    rts
 
 @filefound:
+    sta     fp_curl
+    stx     fp_curl+1
+
+
+;SINT_STAT_RECV
+    ldx     #$00
 @read_bytes_test:
+    stx     save_x
+
+    jsr     _ch395_get_glob_int_status
+
+.ifdef curl_debug
+    sta     status_socket
+    print   str_int_status_sn_global
+    lda     status_socket
+    ldy     #$00
+    ldx     #$20 ;
+    stx     DEFAFF
+    ldx     #$02
+    BRK_KERNEL XDECIM
+    BRK_KERNEL XCRLF
+    lda     status_socket
+.endif
+
+    and     #CH395_GINT_STAT_SOCK0
+    cmp     #CH395_GINT_STAT_SOCK0
+    beq     @read_buffer
+
+
+    ldx     save_x
+    inx
+    bne     @read_bytes_test
+    rts
+
+@read_buffer:
+
+  ;  lda     #CH395_SOCKET0 ; socket 0
+ ;   jsr     _ch395_get_int_status_sn
+   ; cmp     #CH395_SINT_STAT_RECV
+   ; bne     @read_bytes_test
+
+
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_get_recv_len_sn
-    
-    cmp     #$00
-    bne     @store
-    cpx     #$00
-    bne     @store
-    jmp     @exit_get
-
 
 @store:
+    cmp     #$00
+    bne     @continue_reading
+    cpx     #$00
+    bne     @continue_reading
+    jmp     @exit_get
+
+@continue_reading:
     sta     length_receveived
     stx     length_receveived+1
 
-   ; print   @str_bytes_from_CH395
+.ifdef curl_debug
+    print   @str_bytes_from_CH395
     ldy     length_receveived+1
     lda     length_receveived
     ldx     #$03
     stx     DEFAFF
-    
+
     BRK_KERNEL XDECIM
     BRK_KERNEL XCRLF
+.endif
     ; Read buffer
 
-
-
-    ; Here the size of the buffer is less than the last byte to read, then we set the last bytes in to X and y
-
-
-
-
-
-
-@read_ch395_buffer:
-    
-	lda    #>curl_buffer
-    cmp    length_receveived+1
-    bcc    @use_default_size_buffer
-    lda    #<curl_buffer
-    cmp    length_receveived
-    bcc    @use_default_size_buffer
-
-  ;  jmp    @use_default_size_buffer
-@use_size_buffer_length:
-    lda    #$00
-    sta    getFinished
-
-    ;lda    #'X'
-    ;BRK_KERNEL XWR0
-
-    ;lda     length_receveived
-    ;ldy     length_receveived+1
-    ;ldx     #$03
-    ;stx     DEFAFF
-    ;BRK_KERNEL XDECIM
-
-    lda     #<curl_buffer
-    ;ldy     #>curl_buffer
-
-
-    ldx    length_receveived+1
-    ldy    length_receveived
-    jmp    @set_dest_buffer
-@filenotfound:
-    rts
-
-@use_default_size_buffer:
-    ;lda     #<curl_buffer
-    ;ldy     #>curl_buffer
-    ;ldx     #$03
-    ;stx     DEFAFF
-    ;BRK_KERNEL XDECIM
-
-
-
-    ldx     #>curl_buffer
-    ldy     #<curl_buffer
-
-@set_dest_buffer:    
-
-    stx     bytes_read+1
-    sty     bytes_read
-
-    ;lda     #<buffer
-    ;sta     ptr1
-    ;lda     #>buffer
-    ;sta     ptr1+1
-
-    ;lda     main_buffer_ptr
-    ;sta     ptr1
-    ;lda     main_buffer_ptr+1
-    ;sta     ptr1+1
-
-    
-
-    
+    ldx     length_receveived+1
+    ldy     length_receveived
 
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_read_recv_buf_sn
 
-
-    ; Now displays
-    ;ldx     #$00
-;@L12:    
-    ;lda     buffer,x
-    ;BRK_KERNEL XWR0
-    ;inx
-    ;cpx     #curl_buffer
-    ;bne     @L12
-    lda     getFinished
-    beq     @next_buffer
-
-
     jsr     @write_file
 
-
-    ; update ptr1
-    lda     bytes_read
-    clc 
-    adc     ptr1
-    bcc     @do_not_inc
-    inc     ptr1+1
-@do_not_inc:
-    sta     ptr1
-
-
-    lda     length_receveived
-
-	sec				; set carry for borrow purpose
-	sbc     #<curl_buffer		; perform subtraction on the LSBs
-	sta     length_receveived
-
-	lda     length_receveived+1			; do the same for the MSBs, with carry
-	sbc     #>curl_buffer			; set according to the previous result
-	sta     length_receveived+1
-
-    
-    ;lda     #' '
-    ;BRK_KERNEL XWR0
-    ;lda     length_receveived
-    ;ldy     length_receveived+1
-    ;ldx     #$03
-    ;stx     DEFAFF
-    ;BRK_KERNEL XDECIM
-    ;BRK_KERNEL XCRLF
-
-       ; BRK_KERNEL XRDW0            ; read keyboard
-	jmp     @read_ch395_buffer
-@next_buffer:
-    lda    #$01
-    sta    getFinished    
-    ;lda     iter
-    ;ldy    #$00
-    ;ldx     #$03
-    ;stx     DEFAFF
-    ;BRK_KERNEL XDECIM
-
-  ;  inc    iter
     jmp     @read_bytes_test
-    ; Remove curl buffer
 
-    ; read next buffer
 @exit_get:
-    
+    fclose (fp_curl)
+
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_clear_recv_buf_sn
 
@@ -343,7 +283,7 @@
 ; Disconnect now
 
     lda     #CH395_SOCKET0 ; socket 0
-    jsr     _ch395_tcp_disconnect_sn    
+    jsr     _ch395_tcp_disconnect_sn
 
 @socket_tcp_disconnect:
     lda     #CH395_SOCKET0 ; socket 0
@@ -354,22 +294,39 @@
 ; Now wait for tcp disconnection
 
 @connection_tcp_disconnect:
-    print   str_waiting_for_tcp_disconnect
+
     lda     #CH395_SOCKET0 ; socket 0
-    jsr     _ch395_get_int_status_sn 
+    jsr     _ch395_get_int_status_sn
+    cmp     #$00 ; Buffer disabled ?
+    beq     @close_socket
+.ifdef curl_debug
+    pha
+    print   str_waiting_for_tcp_disconnect
+    pla
+    pha
+
+
+    ldy     #$00
+    ldx     #$20 ;
+    stx     DEFAFF
+    ldx     #$00
+    BRK_KERNEL XDECIM
+    BRK_KERNEL XCRLF
+    pla
+.endif
     cmp     #CH395_SINT_STAT_DISCONNECT
     bne     @connection_tcp_disconnect
 
-    ;fclose (fd)
+@close_socket:
 
 
     ; Close socket
-    lda     #CH395_SOCKET0 
+    lda     #CH395_SOCKET0
     jsr     _ch395_close_socket_sn
 
     rts
 @received_bytes:
-    
+
     ;lda     length_receveived
     ;ldy     length_receveived+1
     ;ldx     #$02
@@ -384,66 +341,78 @@
 ; [MODIFIED] TR0,PTR_READ_DEST, YA
 ; fwrite( void * restrict buffer, size_t blocSize, FILE * restrict stream );
 ; [UNCHANGED] X
-    ;lda     bytes_read
-    ;ldy     bytes_read+1
-    ;ldx     #$03
-    ;stx     DEFAFF
-    ;BRK_KERNEL XDECIM
+.ifdef curl_debug
+    lda     length_receveived
+    ldy     length_receveived+1
+    ldx     #$03
+    stx     DEFAFF
+    BRK_KERNEL XDECIM
+.endif
 
 ;    print   str_writing
 
+    lda     main_buffer_ptr
+    sta     ptr1
+    lda     main_buffer_ptr+1
+    sta     ptr1+1
 
-    lda     ptr1
+   ; fwrite ptr1, length_receveived, 1, fp_curl
+    ;rts
+
+  ;  fwrite ptr, size, count, fp
+
+   ; rts
+    lda     main_buffer_ptr
     sta     PTR_READ_DEST
 
-    lda     ptr1+1
+    lda     main_buffer_ptr+1
     sta     PTR_READ_DEST+1
-    
-   ; ldx     fd  ; Only One byte
-    lda     bytes_read
-    ldy     bytes_read+1
-    
+
+    ldx     fp_curl  ; Only One byte
+    lda     length_receveived
+    ldy     length_receveived+1
+
     BRK_KERNEL XFWRITE
-    rts    
+    rts
+
+.ifdef curl_debug
 @str_bytes_from_CH395:
-    .byte $0D,$0A,"Number of bytes from ch395 in buffer :",0    
-
-
-
+    .byte $0D,$0A,"Number of bytes from ch395 in buffer : ",0
 @str_reading_bytes:
     .byte $0D,$0A,"Reading bytes :",0
-getFinished:
-    .byte 1
-
+str_int_status_sn_after_write:
+    .byte $0D,$0A,"Int status sn after write:",0
+str_int_status_sn_global:
+    .byte $0D,$0A,"Int status sn Global :",0
+str_int_status_sn_after_tcp_connect:
+    .byte $0D,$0A,"Int status sn after tcp connect:",0
+str_writing:
+    .byte $0D,$0A,"Writing byte : ",0
 str_waiting_for_tcp_disconnect:
-    .byte "Waiting for TCP disconnection",0
+    .byte "Waiting for TCP disconnection with code : ",0
+str_cannot_connect_to_tcp_socket:
+    .byte "Can not connect to tcp (socket)",0
+.endif
 
-
+fp_curl:
+    .res 2
 ip_to_reach:
     .byte  $c0,$A8,$01,$4D
 
 urlToCall:
     .byte "GET /",$0D,$0A,$0D,$0A
-buffer:
-    .res    curl_buffer
 length_receveived:
     .res 2
 iter:
     .res 1
 main_buffer_ptr:
-    .res 2        
+    .res 2
 bytes_read:
     .res 2
 filename:
     .asciiz "index.htm"
-fd:
-    .res 2    
-str_int_status_sn_after_write:
-    .byte $0D,$0A,"Int status sn after write:",0    
-str_int_status_sn_after_tcp_connect:
-    .byte $0D,$0A,"Int status sn after tcp connect:",0    
-
-str_writing:
-    .byte $0D,$0A,"Writing byte : ",0    
-    
+status_socket:
+    .res 1
+save_x:
+    .res 1
 .endproc

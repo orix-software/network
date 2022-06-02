@@ -3,7 +3,7 @@
 
 
 
-XEXEC = $63
+
 ;.define FROM_ASSEMBLY  ; For CH395 lib
 
 .include   "telestrat.inc"
@@ -19,7 +19,7 @@ XEXEC = $63
 FROM_ASSEMBLY    = 0
 
 
-;.exportzp 
+;.exportzp
 ptr1 := $80
 ptr2 := $82
 ptr3 := $84
@@ -39,6 +39,8 @@ NETWORK_MAX_SOCKET = 4
     jmp     network_start
 ; $c006
     jmp     network_start
+; $c009
+    ;jmp     _gui_network
 
 .proc network_start
     jsr     init_bank
@@ -52,25 +54,25 @@ NETWORK_MAX_SOCKET = 4
 
     lda     #' '
     BRK_KERNEL XWR0
-   
+
 
     jsr     _ch395_check_exist
     cmp     #$AA
     bne     @ch395_not_found
 
-    ; Set autoclose socket : 
+    ; Set autoclose socket :
     lda     #CH395_FUN_PARA_FLAG_SOCKET_CLOSE
     jsr     _ch395_set_fun_para
     ; Starting stack
     jsr     _ch395_init
 
-    ; Waiting for stack ... 
+    ; Waiting for stack ...
     ; If stack does not answer after the counters in X and Y, then we displays a message, and we reset the chip
     ldy     #NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT
-    
+
 @start_init:
     ldx     #NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT
-@loop:    
+@loop:
     jsr     _ch395_get_cmd_status
     cmp     #$00
     beq     @check_cable
@@ -82,7 +84,7 @@ NETWORK_MAX_SOCKET = 4
 
     dey
     bne     @loop
-    
+
 
     ; Set that stack of CH395 is not initialized
     lda     #$00
@@ -91,7 +93,7 @@ NETWORK_MAX_SOCKET = 4
     lda     #<str_impossible_to_start_stack
     ldy     #>str_impossible_to_start_stack
     BRK_KERNEL XWSTR0
-  
+
     jsr     _ch395_reset_all ; Reset the chip, in that case, if chip is in unstable state, we can restart again network
 
     ; Error
@@ -102,15 +104,15 @@ NETWORK_MAX_SOCKET = 4
     ldy     #>str_chip_network_not_found
     BRK_KERNEL XWSTR0
     jsr     _ch395_reset_all
-    rts    
+    rts
 
 
 @check_cable:
-    
+
 
     lda     #<str_ok
     ldy     #>str_ok
-    BRK_KERNEL XWSTR0    
+    BRK_KERNEL XWSTR0
 
     lda     #$01
     sta     stack_ip_started_flag
@@ -123,7 +125,7 @@ NETWORK_MAX_SOCKET = 4
     ldy     #>str_checking_cable
     BRK_KERNEL XWSTR0
     ldy     #NETWORK_NUMBER_OF_TRY_FOR_CABLE
-@restart_check_cable:    
+@restart_check_cable:
     ldx     #NETWORK_NUMBER_OF_TRY_FOR_CABLE
 @check_cable_disconnected:
     dex
@@ -131,10 +133,10 @@ NETWORK_MAX_SOCKET = 4
     jsr     _ch395_get_phy_status
     cmp     #CH395_PHY_DISCONN
     beq     @check_cable_disconnected
-    
+
     lda     #<str_ok
     ldy     #>str_ok
-    BRK_KERNEL XWSTR0    
+    BRK_KERNEL XWSTR0
 
     BRK_KERNEL XCRLF
 
@@ -166,8 +168,8 @@ NETWORK_MAX_SOCKET = 4
 @dhcp_enabled:
     lda     #<str_ok
     ldy     #>str_ok
-    BRK_KERNEL XWSTR0    
-    
+    BRK_KERNEL XWSTR0
+
     BRK_KERNEL XCRLF
 @dhcp_started:
 
@@ -178,15 +180,15 @@ NETWORK_MAX_SOCKET = 4
     beq    @cable_disconnected
 
 
-@cable_disconnected:    
+@cable_disconnected:
     lda     #<str_nok
     ldy     #>str_nok
-    BRK_KERNEL XWSTR0    
+    BRK_KERNEL XWSTR0
     lda     #<str_cable_disconnected
     ldy     #>str_cable_disconnected
     BRK_KERNEL XWSTR0
     ;jsr     _ch395_reset_all
-    rts    
+    rts 
 .endproc
 
 ; include ch395
@@ -238,6 +240,7 @@ str_no_networking:
 .include "commands/_ifconfig.s"
 .include "commands/_ndebug.s"
 .include "commands/_dig.s"
+.include "commands/_ifdown.s"
 .include "functions/resolver.s"
 .include "functions/_socket.s"
 .include "functions/_socketclose.s"
@@ -247,7 +250,7 @@ str_no_networking:
 .proc init_bank
     ldx     #$00
     lda     #$00
-@loop:    
+@loop:
     sta     socket_state,x
     inx
     cpx     #NETWORK_MAX_SOCKET
@@ -286,7 +289,7 @@ __modify:
 ;conntrack_dest_port:
     ;.res NETWORK_MAX_SOCKET
 ;conntrack_src_port:
-    ;.res NETWORK_MAX_SOCKET     
+    ;.res NETWORK_MAX_SOCKET
 
 
 ; Vars 
@@ -302,7 +305,7 @@ conntrack_ip:
 conntrack_dest_port:
     .res NETWORK_MAX_SOCKET
 conntrack_src_port:
-    .res NETWORK_MAX_SOCKET    
+    .res NETWORK_MAX_SOCKET
 
 ; CH395_PROTO_TYPE_TCP etc
 socket_proto:
@@ -341,35 +344,39 @@ command2_str:
     .asciiz "telnetd"
 command3_str:
     .asciiz "ifcfg"
-command4_str:    
-    .asciiz "nd"    
-command5_str:    
+command4_str:
+    .asciiz "nd"
+command5_str:
     .asciiz "dig"
+command6_str:
+    .asciiz "ifdown"
 
 commands_text:
     .addr command0_str
     .addr command1_str
-    .addr command2_str        
-    .addr command3_str        
+    .addr command2_str
+    .addr command3_str
     .addr command4_str
     .addr command5_str
+    .addr command6_str
 
 commands_address:
     .addr _netstat
     .addr _curl
     .addr _telnetd
     .addr _ifconfig
-    .addr _nd 
-    .addr _dig    
+    .addr _nd
+    .addr _dig
+    .addr _ifdown
 
 commands_version:
         .ASCIIZ "0.0.1"
 
 rom_signature:
 	.byte   "Network " ; Space must be present
-version:    
-    .asciiz "v2021.4"
-	
+version:
+    .asciiz "v2022.3"
+
 ; ----------------------------------------------------------------------------
 ; Copyrights address
 
@@ -394,7 +401,7 @@ list_commands:
         .addr command0_str
 ; $fff7
 number_of_commands:
-        .byt 6
+        .byt 7
 signature_address:
         .word   rom_signature
 

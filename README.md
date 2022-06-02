@@ -1,4 +1,10 @@
-# network
+# network rom
+Contains :
+
+* telnetd
+* curl
+* netstat
+* dig
 
 ## Resolver 
 https://www.frameip.com/dns/
