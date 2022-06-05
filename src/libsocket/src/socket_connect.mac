@@ -1,0 +1,25 @@
+
+.macro socket_connect src_port, dest_port, ip_dest
+    pha
+    ; Set ip address
+    ldy     #<ip_dest
+    ldx     #>ip_dest
+    jsr     _ch395_set_ip_addr_sn
+    pla
+    ; dest port
+    pha
+    ldx     #>dest_port
+    ldy     #<dest_port
+    jsr     _ch395_set_des_port_sn
+    pla
+    pha
+    ; source port
+
+    ldx     #>src_port
+    ldy     #<src_port
+    jsr     _ch395_set_sour_port_sn
+    pla
+
+    jsr     socket_open_test
+.endmacro
+

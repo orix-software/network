@@ -27,7 +27,7 @@ ptr3 := $84
 NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT = 255
 NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 
-NETWORK_MAX_SOCKET = 4
+
 
 .org $c000
 
@@ -220,8 +220,13 @@ NETWORK_MAX_SOCKET = 4
 .include "../dependencies/ch395-lib/src/6502/_ch395_set_fun_para.s"
 .include "../dependencies/ch395-lib/src/6502/_ch395_tcp_disconnect_sn.s"
 
-.include "include/socket.inc"
-
+.include "libsocket/include/socket.inc"
+.include "libsocket/src/socket.s"
+.include "libsocket/src/socket_close.s"
+.include "libsocket/src/socket_send.s"
+.include "libsocket/src/socket_recv.s"
+.include "libsocket/src/socket_connect.mac"
+.include "libsocket/src/socket_open_test.s"
 
 
 str_oom:
@@ -242,7 +247,7 @@ str_no_networking:
 .include "commands/_dig.s"
 .include "commands/_ifdown.s"
 .include "functions/resolver.s"
-.include "functions/_socket.s"
+
 .include "functions/_socketclose.s"
 .include "functions/_connect.s"
 
@@ -298,7 +303,7 @@ mac_address_str:
 ip_str:
     .res 21,0
 stack_ip_started_flag:
-    .res 1    
+    .res 1
 
 conntrack_ip:
     .res 4*NETWORK_MAX_SOCKET
@@ -314,13 +319,13 @@ socket_proto:
 str_socket_busy:
     .byte $0D,$0A,"Socket busy",$0D,$0A,$00
 str_socket_use:
-    .byte $0D,$0A,"Socket still used",$0D,$0A,0    
+    .byte $0D,$0A,"Socket still used",$0D,$0A,0
 str_starting_network:
     .byte $0D,$0A,"Starting network ",0
 str_starting_dhcp:
     .byte "Starting DHCP",0
 str_checking_cable:
-    .byte "Checking cable",0    
+    .byte "Checking cable",0
 str_chip_network_not_found:
     .byte "Network chip not found ...",$0D,$0A,0
 str_cable_disconnected:

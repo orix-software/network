@@ -3,7 +3,9 @@
 
 .define curl_buffer_size_main_memory 4096
 
-curl_debug=0
+;curl_debug=0
+
+curl_debug_out=0
 
 .proc _curl
     lda     stack_ip_started_flag
@@ -56,7 +58,10 @@ curl_debug=0
     jsr     _ch395_open_socket_sn
 
     ; Waiting status
+
+    ldx     #$00
 @waiting_for_socket:
+    stx     save_x
     jsr     _ch395_get_cmd_status
     pha
     ldx     #$02
@@ -74,6 +79,10 @@ curl_debug=0
     lda     #<str_socket_busy
     ldy     #>str_socket_busy
     BRK_KERNEL XWSTR0
+    ldx     save_x
+    inx
+    cpx     #$20
+    beq     @socket_used
     jmp     @waiting_for_socket
 @socket_used:
     print   str_socket_use
@@ -195,13 +204,14 @@ curl_debug=0
 
 
 ;SINT_STAT_RECV
+@restart_read_interrupt_socket:
     ldx     #$00
 @read_bytes_test:
     stx     save_x
 
     jsr     _ch395_get_glob_int_status
 
-.ifdef curl_debug
+.ifdef curl_debug_out
     sta     status_socket
     print   str_int_status_sn_global
     lda     status_socket
@@ -221,17 +231,39 @@ curl_debug=0
 
     ldx     save_x
     inx
+    cpx     #16
     bne     @read_bytes_test
+    jmp     @exit_get
+
     rts
 
 @read_buffer:
 
-  ;  lda     #CH395_SOCKET0 ; socket 0
- ;   jsr     _ch395_get_int_status_sn
-   ; cmp     #CH395_SINT_STAT_RECV
+    lda     #CH395_SOCKET0 ; socket 0
+    jsr     _ch395_get_int_status_sn
+
+.ifdef curl_debug
+    pha
+.endif
+
+    and     #CH395_SINT_STAT_RECV
+    cmp     #CH395_SINT_STAT_RECV
+    beq     @read_buffer_here
+
+.ifdef curl_debug
+    pla
+    ldy     #$00
+    ldx     #$03
+    stx     DEFAFF
+
+    BRK_KERNEL XDECIM
+    BRK_KERNEL XCRLF
+.endif
+    jmp     @restart_read_interrupt_socket
+    rts
    ; bne     @read_bytes_test
 
-
+@read_buffer_here:
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_get_recv_len_sn
 
@@ -270,6 +302,24 @@ curl_debug=0
 
 @exit_get:
     fclose (fp_curl)
+
+    ; get status
+    lda     #CH395_SOCKET0 ; socket 0
+    jsr     _ch395_get_int_status_sn
+
+.ifdef curl_debug
+    pha
+    print   @str_get_int_status_sn_end_download
+    ldy     #$00
+    pla
+
+    ldx     #$03
+    stx     DEFAFF
+
+    BRK_KERNEL XDECIM
+    BRK_KERNEL XCRLF
+.endif
+
 
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_clear_recv_buf_sn
@@ -374,16 +424,18 @@ curl_debug=0
 
     BRK_KERNEL XFWRITE
     rts
-
+str_int_status_sn_global:
+    .byte "Int status sn Global :",0
 .ifdef curl_debug
 @str_bytes_from_CH395:
     .byte $0D,$0A,"Number of bytes from ch395 in buffer : ",0
 @str_reading_bytes:
     .byte $0D,$0A,"Reading bytes :",0
+@str_get_int_status_sn_end_download:
+    .byte $0D,$0A,"End download INT socket status :",0
 str_int_status_sn_after_write:
     .byte $0D,$0A,"Int status sn after write:",0
-str_int_status_sn_global:
-    .byte $0D,$0A,"Int status sn Global :",0
+
 str_int_status_sn_after_tcp_connect:
     .byte $0D,$0A,"Int status sn after tcp connect:",0
 str_writing:
