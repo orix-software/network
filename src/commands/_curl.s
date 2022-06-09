@@ -8,6 +8,19 @@
 curl_debug_out=0
 
 .proc _curl
+
+    curl_main_argsv := userzp ; 2 bytes
+    curl_main_argsc := userzp+2
+
+    curl_nb_ip      := userzp+3 ; 4 bytes
+
+    curl_ptr1       := userzp+7 ; 2 bytes
+
+    curl_ip_byte      := userzp+11 ; 4 bytes
+
+    curl_dest_port_byte := userzp+15 ; 4 bytes
+
+
     lda     stack_ip_started_flag
     bne     @start
 
@@ -17,6 +30,19 @@ curl_debug_out=0
     rts
 
 @start:
+    ; get arg
+
+
+    XMAINARGS = $2C
+    XGETARGV = $2E
+    BRK_KERNEL XMAINARGS
+    sta     curl_main_argsv
+    sty     curl_main_argsv+1
+
+    stx     curl_main_argsc
+
+
+
     malloc curl_buffer_size_main_memory,main_buffer_ptr,str_oom
 
 

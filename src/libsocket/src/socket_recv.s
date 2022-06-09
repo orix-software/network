@@ -28,19 +28,22 @@
     ldx     #$00
 @read_bytes_test:
     stx     save_x
-    print   #'C'
+
     jsr     _ch395_get_glob_int_status
+
+
+;.ifdef debug_socket
     pha
 
-        ldy     #$00
-    ldx     #$03
-    stx     DEFAFF
+   ; ldy     #$00
+   ; ldx     #$03
+   ; stx     DEFAFF
 
-    BRK_KERNEL XDECIM
-    BRK_KERNEL XCRLF
+  ;  BRK_KERNEL XDECIM
 
 
     pla
+;.endif
 
 
     and     socket_test
@@ -48,9 +51,16 @@
     beq     @read_buffer
 
 
+    ldy      #$10
+@wait:
+    dey
+    bne     @wait
+
+
     ldx     save_x
+
     inx
-    cpx     #16
+    cpx     #255            ; Ne pas faire moins car l'interruption peut mettre du temps
     bne     @read_bytes_test
     jmp     @exit_get
 
@@ -70,10 +80,10 @@
 
     jmp     @restart_read_interrupt_socket
     rts
-   ; bne     @read_bytes_test
+
 
 @read_buffer_here:
-    print   #'B'
+
     lda     save_socket_id ; socket 0
     jsr     _ch395_get_recv_len_sn
 
@@ -121,3 +131,7 @@ CH395_GINT_STAT_SOCKX:
     .byte   CH395_GINT_STAT_SOCK1
     .byte   CH395_GINT_STAT_SOCK2
     .byte   CH395_GINT_STAT_SOCK3
+    ;.byte   CH395_GINT_STAT_SOCK4
+    ;.byte   CH395_GINT_STAT_SOCK5
+    ;.byte   CH395_GINT_STAT_SOCK6
+    ;.byte   CH395_GINT_STAT_SOCK7

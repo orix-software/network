@@ -1,6 +1,7 @@
 .define telnet_size_buffer 100
 
-.define TELNET_SOCKET_ID CH395_SOCKET1
+.define TELNET_SOCKET_ID CH395_SOCKET0
+
 .define MAX_LENGTH_TELNETD_COMMAND 100
 .proc _telnetd
     lda     stack_ip_started_flag
@@ -25,6 +26,16 @@
     sta     ptr2
     sty     ptr2+1
 
+
+  ;  lda     #$00
+  ;  ldx     #AF_INET
+  ;  ldy     #SOCK_DGRAM
+  ;  jsr     socket
+
+  ;  sta     current_socket
+  ;  cmp     #INVALID_SOCKET
+  ;  bne     @continue
+
 ; Set proto
     lda     #TELNET_SOCKET_ID
     ldx     #CH395_PROTO_TYPE_TCP
@@ -34,18 +45,18 @@
     lda     #TELNET_SOCKET_ID ; socket 0
     ldx     #>23
     ldy     #<23
-    jsr     _ch395_set_sour_port_sn    
-    
+    jsr     _ch395_set_sour_port_sn
+
     ; Open socket
     lda     #TELNET_SOCKET_ID ; socket 0
     jsr     _ch395_open_socket_sn
 
-    ; Waiting status 
+    ; Waiting status
 @waiting_for_socket:
     jsr     _ch395_get_cmd_status
     cmp     #CH395_ERR_SUCCESS
     bne     @waiting_for_socket
-    
+
     lda     #TELNET_SOCKET_ID ; socket 0
     jsr     _ch395_tcp_listen_sn
 
@@ -61,7 +72,7 @@
     ldy     #>str_waiting_for_client
     BRK_KERNEL XWSTR0
 
-@wait_connection:    
+@wait_connection:
 
     lda     #TELNET_SOCKET_ID ; socket 0
     jsr     _ch395_get_int_status_sn
@@ -77,44 +88,43 @@
     ldx     #>@remote_ip_info
     ldy     #<@remote_ip_info
 
-    lda     #TELNET_SOCKET_ID 
+    lda     #TELNET_SOCKET_ID
     jsr     _ch395_get_remot_ipp_sn
 
 
     ldx     #$00
-@L1:    
+@L1:
     stx     saveX
-   
-    
+
     lda     @remote_ip_info,x
     ldy     #$00
     ldx     #$01
-    BRK_KERNEL XDECIM
-    
+  ;  BRK_KERNEL XDECIM
+
     ldx     saveX
     inx
 
     cpx     #4
     beq     @out
-    
+
     php
     lda     #'.'
-    BRK_KERNEL XWR0
+    ;BRK_KERNEL XWR0
     plp
-    
+
     bne     @L1
 @out:
 
     lda     #':'
-    BRK_KERNEL XWR0
+  ;  BRK_KERNEL XWR0
 
     ; Display dest port
     lda     @remote_ip_info+4
     ldy     @remote_ip_info+5
     ldx     #$03
-    BRK_KERNEL XDECIM
+   ; BRK_KERNEL XDECIM
 
-    BRK_KERNEL XCRLF
+   ; BRK_KERNEL XCRLF
 
 
 ; Sending auth (login)
@@ -133,13 +143,13 @@
 
 @waiting_for_login_output:
     lda     #TELNET_SOCKET_ID ; socket 0
-    jsr     _ch395_get_int_status_sn   
+    jsr     _ch395_get_int_status_sn
     and     #CH395_SINT_STAT_SENBUF_FREE
     cmp     #CH395_SINT_STAT_SENBUF_FREE
     bne     @waiting_for_login_output
 
 @waiting_for_login:
- 
+
 
     jsr     @read_telnet_socket  ; read login
     cmp     #$00
@@ -151,7 +161,7 @@
     ; Copy login inserted
 @login_inserted:
     ldx     #$00
-@copy_login:    
+@copy_login:
     lda     buffer,x
     sta     login_send,x
     inx
@@ -240,12 +250,12 @@
     cmp     #$0A
     beq     @end_of_copy_exec
     cmp     #$0D
-    beq     @end_of_copy_exec    
+    beq     @end_of_copy_exec
     cmp     #$00
-    beq     @end_of_copy_exec        
+    beq     @end_of_copy_exec
     sta     (ptr3),y
     sta     $bb80+80,y
-    
+
     iny
     cpy     #MAX_LENGTH_TELNETD_COMMAND
     bne     @prepare_for_exec
@@ -260,7 +270,9 @@
 
     cmp    #EOK
     beq    @restart_line
-    cmp    #ENOMEM 
+    ;cmp    #EOK
+    bne    @restart_line
+    cmp    #ENOMEM
     bne    @check_too_many_open_files
     print  @str_oom
     jmp    @restart_line
@@ -277,7 +289,7 @@
    print  @str_too_many_open_files
    jmp    @restart_line
 @check_i_o_error:
-   cmp    #EIO 
+   cmp    #EIO
    bne    @check_format_error
    print  @str_i_o_error
    jmp    @restart_line
@@ -399,6 +411,7 @@ prompt:
     .byte "/#",0
 auth_disabled:
     .byte 1
-
+current_socket:
+    .res 1
     rts
 .endproc

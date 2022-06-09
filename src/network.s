@@ -18,6 +18,7 @@
 
 FROM_ASSEMBLY    = 0
 
+userzp := $80
 
 ;.exportzp
 ptr1 := $80
@@ -55,11 +56,20 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
     lda     #' '
     BRK_KERNEL XWR0
 
-
+    ; We try to find the ch395 256 times because sometimes data_port is sending buffer data
+    ldx     #$00
+    ldy     #$00
+@try_to_find_ch395:
     jsr     _ch395_check_exist
     cmp     #$AA
-    bne     @ch395_not_found
+    beq     @ch395_found
+    dey
+    bne     @try_to_find_ch395
+    dex
+    bne     @try_to_find_ch395
+    beq     @ch395_not_found
 
+@ch395_found:
     ; Set autoclose socket :
     lda     #CH395_FUN_PARA_FLAG_SOCKET_CLOSE
     jsr     _ch395_set_fun_para
@@ -188,7 +198,7 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
     ldy     #>str_cable_disconnected
     BRK_KERNEL XWSTR0
     ;jsr     _ch395_reset_all
-    rts 
+    rts
 .endproc
 
 ; include ch395
@@ -220,6 +230,9 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 .include "../dependencies/ch395-lib/src/6502/_ch395_set_fun_para.s"
 .include "../dependencies/ch395-lib/src/6502/_ch395_tcp_disconnect_sn.s"
 
+
+; Libsocket
+
 .include "libsocket/include/socket.inc"
 .include "libsocket/src/socket.s"
 .include "libsocket/src/socket_close.s"
@@ -227,6 +240,10 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 .include "libsocket/src/socket_recv.s"
 .include "libsocket/src/socket_connect.mac"
 .include "libsocket/src/socket_open_test.s"
+
+
+; libnetdb
+.include "libnetdb/src/gethostbyname.s"
 
 
 str_oom:
@@ -246,7 +263,16 @@ str_no_networking:
 .include "commands/_ndebug.s"
 .include "commands/_dig.s"
 .include "commands/_ifdown.s"
-.include "functions/resolver.s"
+.include "commands/_resvctl.s"
+.include "commands/_nc.s"
+.include "commands/_ping.s"
+.include "commands/_ip.s"
+
+
+;.include "functions/resolver.s"
+.include "functions/ipstring_to_integer.s"
+
+.include "config.s"
 
 .include "functions/_socketclose.s"
 .include "functions/_connect.s"
@@ -288,6 +314,30 @@ __modify:
 .endproc
 
 
+
+.proc str2int8
+    ; A the number
+    pha
+    sec
+    sbc      #200
+    bcs      @not_greater_200
+    ldy      #'2'
+@not_greater_200:
+    sbc      #100
+    bcs      @not_greater_100
+    ldy      #'2'
+@not_greater_100:
+
+   ; and     #%00001111 ; 1;2;4;8
+;    tax
+    ;lda     table_str2int8,x
+    ;tay
+
+    pla
+    rts
+.endproc
+table_str2int8:
+    .byte "0123456789012345"
 
 ;conntrack_ip:
     ;.res 4*NETWORK_MAX_SOCKET
@@ -339,10 +389,10 @@ str_nok:
    .byte $81,"[FAILED]",$0D,0   
 
 str_busy:
-    .byte "Busy.",$0D,$0A,0        
+    .byte "Busy.",$0D,$0A,0
 
 command0_str:
-    .asciiz "n"
+    .asciiz "netstat"
 command1_str:
     .asciiz "curl"
 command2_str:
@@ -355,6 +405,14 @@ command5_str:
     .asciiz "dig"
 command6_str:
     .asciiz "ifdown"
+command7_str:
+    .asciiz "resvctl"
+command8_str:
+    .asciiz "nc"
+command9_str:
+    .asciiz "ping"
+command10_str:
+    .asciiz "ip"
 
 commands_text:
     .addr command0_str
@@ -364,6 +422,10 @@ commands_text:
     .addr command4_str
     .addr command5_str
     .addr command6_str
+    .addr command7_str
+    .addr command8_str
+    .addr command9_str
+    .addr command10_str
 
 commands_address:
     .addr _netstat
@@ -373,6 +435,10 @@ commands_address:
     .addr _nd
     .addr _dig
     .addr _ifdown
+    .addr _resvctl
+    .addr _nc
+    .addr _ping
+    .addr _ip
 
 commands_version:
         .ASCIIZ "0.0.1"
@@ -401,12 +467,12 @@ parse_vector:
 ; fff3
 adress_commands:
         .addr commands_address   
-; fff5        
+; fff5
 list_commands:
         .addr command0_str
 ; $fff7
 number_of_commands:
-        .byt 7
+        .byt 11
 signature_address:
         .word   rom_signature
 

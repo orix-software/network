@@ -1,8 +1,9 @@
 
+;debug_socket = 1
+
 .proc socket_open_test
     ; save socket id
     sta     save_socket_id
-
 
 
     ; Waiting status
@@ -12,17 +13,12 @@
     lda     save_socket_id
     jsr     _ch395_get_socket_status_sn
 
-
     cmp     #CH395_SOCKET_OPEN
     beq     @continue
 
-    print  #'X'
     ; open socket
     lda     save_socket_id
     jsr     _ch395_open_socket_sn
-
-
-
 
 
 
@@ -49,13 +45,11 @@
     lda     save_socket_id
     jsr     _ch395_tcp_connect_sn
 
-
 ; Waiting for connection
     ldx     #$00
 @waiting_for_connection:
     stx     save_x
 
-    print   #'T'
 
     lda     save_socket_id ; socket 0
     jsr     _ch395_get_int_status_sn

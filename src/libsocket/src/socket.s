@@ -29,7 +29,7 @@ socketfound:
 
     ldx     tmp_socket
     lda     tmp_protocol
-    sta     socket_protocol,x
+    sta     socket_protocol
 
 
     lda     tmp_socket ; return the id of the socket

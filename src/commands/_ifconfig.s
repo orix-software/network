@@ -78,40 +78,38 @@
 
 
     ldx     #$08
-@L3:    
+@L3:
     stx     saveX
-   
-    
+
     lda     ip_str,x
     ldy     #$00
     ldx     #$01
     BRK_KERNEL XDECIM
-    
+
     ldx     saveX
     inx
 
     cpx     #12
     beq     @out3
-    
+
     php
-    lda     #'.'
-    BRK_KERNEL XWR0
+    print #'.'
+
     plp
-    
+
     bne     @L3
 @out3:
 
-    BRK_KERNEL XCRLF    
+    crlf
 
 
     rts
 @no_interfaces:
-    lda     #<ifconfig_no_interface
-    ldy     #>ifconfig_no_interface
-    BRK_KERNEL XWSTR0
+    print   ifconfig_no_interface
+
     rts
 saveX:
-    .res 1    
+    .res 1
 .endproc
 
 ifconfig_header:
