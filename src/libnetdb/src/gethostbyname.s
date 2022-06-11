@@ -4,7 +4,143 @@
 ;debug_gethostbyname = 1
 
 .proc gethostbyname
-main_buffer_ptr:= HRS1
+
+    main_buffer_ptr:= HRS1
+
+    gethostby_name_packet_to_resolv:= HRS3
+
+    sta     RES
+    sty     RES+1
+
+    lda     #<query2
+    sta     RESB
+
+    lda     #>query2
+    sta     RESB+1
+
+    lda     #18
+    sta     $fe    ; Save store packet
+    lda     #$00
+    sta     $ff
+
+
+    lda     #$00
+    sta     DECFIN
+
+@restart_parse:
+    ldy     #$00
+@parse_host:
+    lda     (RES),y
+    beq     @out_first
+    cmp     #'.'
+    beq     @inc_res
+    iny
+    sta     (RESB),y
+    inc     $fe   ; Inc for char
+
+    jmp     @parse_host
+@inc_res:
+
+
+    tya         ; Store length
+    ldy     #$00
+    sta     (RESB),y
+
+    tay
+
+    iny
+    tya
+
+    pha
+
+    clc
+    adc     RES
+    bcc     @do_not_inc
+    inc     RES+1
+@do_not_inc:
+    sta     RES
+
+    pla
+    clc
+    adc     RESB
+    bcc     @do_not_inc_RESB
+    inc     RESB+1
+@do_not_inc_RESB:
+    sta     RESB
+
+    inc     $fe ; Inc for length value
+    jmp     @restart_parse
+
+
+@out_first:
+
+   ; lda     $fe
+   ; ldy     #$00
+   ; ldx     #$03
+   ; stx     DEFAFF
+   ; BRK_KERNEL XDECIM
+
+
+
+
+ ;   crlf
+;@go:
+ ;   lda     #<header2
+  ;  sta     $d0
+   ; lda     #>header2
+;    sta     $d1
+
+ ;   ldy     #$00
+;@medebug:
+    ;lda     ($d0),y
+    ;sty     save_x
+  ;  ldy     #$00
+  ;  ldx     #$03
+  ;  stx     DEFAFF
+
+   ; BRK_KERNEL XDECIM
+   ; print #' '
+   ; ldy     save_x
+   ; iny
+   ; cpy     $fe
+   ; bne     @medebug
+
+
+    ;crlf
+
+    ;.byte $00    ;- zero byte to end the QNAME
+    ;.byte $00,$01 ;- QTYPE
+    ;.byte $00,$01 ;- QCLASS
+
+    ; store last length
+    tya         ; Store length
+    ldy     #$00
+    sta     (RESB),y
+    tay
+
+    iny
+    lda     #$00
+    sta     (RESB),y
+
+    iny
+    sta     (RESB),y
+
+    iny
+    lda     #$01
+    sta     (RESB),y
+
+    iny
+    lda     #$00
+    sta     (RESB),y
+
+    iny
+    lda     #$01
+    sta     (RESB),y
+
+
+
+
+
 
     malloc 4096,main_buffer_ptr,str_oom
     sta     RES
@@ -94,14 +230,14 @@ main_buffer_ptr:= HRS1
     ; ay buffer
     ; RES len buffer
 
-    lda     #<30
+    lda     $fe
     sta     RES
 
-    lda     #>30
+    lda     $ff
     sta     RES+1
     ldx     current_socket
-    lda     #<header
-    ldy     #>header
+    lda     #<header2
+    ldy     #>header2
 
     jsr     socket_send
     cmp     #$00
@@ -120,6 +256,8 @@ main_buffer_ptr:= HRS1
     ldy     main_buffer_ptr+1
 
     jsr     socket_recv
+
+    sta     length_receveived
 
 .ifdef debug_gethostbyname
     pha
@@ -148,6 +286,7 @@ main_buffer_ptr:= HRS1
     jsr     @close_socket
 
    ; jmp     @go
+.ifdef debug_gethostbyname
     ldy     #$00
 @L200:
     lda     main_buffer_ptr
@@ -159,6 +298,7 @@ main_buffer_ptr:= HRS1
     sty     save_x
     lda     (RES),y
 
+
     ; Diplay how byte bytes received
     ldy     #$00
     ldx     #$03
@@ -166,30 +306,46 @@ main_buffer_ptr:= HRS1
 
     BRK_KERNEL XDECIM
     print #' '
+
+
     ldy     save_x
     iny
-    cpy     #$c0
+    cpy     length_receveived
     bne     @L200
-
+.endif
 @go:
 
-    ldy     #42
+    ; check if it's valid
+    ldy     #$3
+    lda     (main_buffer_ptr),y
+    cmp     #$83
+    beq     @nx_domain_error
+
+    lda     #12
+    clc
+    adc     $fe
+    tay
+
+    ;ldy     #44
 @L100:
-    lda     (RES),y
+    lda     (main_buffer_ptr),y
+
     sta     RESB
     iny
-    lda     (RES),y
+    lda     (main_buffer_ptr),y
     sta     RESB+1
     iny
-    lda     (RES),y
+    lda     (main_buffer_ptr),y
     sta     TR0
     iny
-    lda     (RES),y
+    lda     (main_buffer_ptr),y
     sta     TR1
 
-    mfree(main_buffer_ptr)
+    mfree (main_buffer_ptr)
+
 
     lda     RESB
+
     ldy     RESB+1
     ldx     TR0
     ;
@@ -197,7 +353,9 @@ main_buffer_ptr:= HRS1
 
 @exit_get:
 
-
+    rts
+@nx_domain_error:
+    lda     #$00
     rts
 .ifdef debug_gethostbyname
 @number_bytes_received:
@@ -267,6 +425,35 @@ query:
     .byte $00    ;- zero byte to end the QNAME
     .byte $00,$01 ;- QTYPE
     .byte $00,$01 ;- QCLASS
+
+
+
+header2:
+    ;.byte $AA,$AA ;- ID
+    .byte $01,$20
+    .byte $01,$00  ;- Query parameters
+    .byte $00,$01  ;- Number of questions
+    .byte $00,$00  ;- Number of answers
+    .byte $00,$00  ;- Number of authority records
+    .byte $00,$00  ;- Number of additional records
+
+	;.byte $DE,$AD
+    ;.byte $01, $00,
+		;0x00, 0x01, 0x00, 0x00,
+		;0x00, 0x00, 0x00, 0x00,
+
+query2:
+   ; .byte 7,$65,$78,$61,$6d,$70,$6c,$65,$03,$63,$6f,$6d,$00,$00,$01,$00,$01
+    .byte $03
+    .byte "XXX"
+    .byte $04 ;- 'example' has length 7, e
+    .byte "oric"
+    .byte $03
+    .byte "org"
+    .byte $00    ;- zero byte to end the QNAME
+    .byte $00,$01 ;- QTYPE
+    .byte $00,$01 ;- QCLASS
+    .res 30
 ip_to_reach:
 ;22:55:50.668860 IP 192.168.1.71.52865 > 192.168.1.77.domain: 36089+ [1au] A? www.oric.org. (53)
         ;0x0000:  4500 0051 2c31 0000 3f11 cb86 c0a8 0147
@@ -292,6 +479,9 @@ ip_to_reach:
 
 
     ;.byte 80,10,246,2
+
+debug_size:
+    .res 2
 
 length_receveived:
     .res 2

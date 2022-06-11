@@ -46,6 +46,7 @@
     jsr     _ch395_tcp_connect_sn
 
 ; Waiting for connection
+    ldy     #$00
     ldx     #$00
 @waiting_for_connection:
     stx     save_x
@@ -59,6 +60,8 @@
     ldx     save_x
     inx
     cpx     #$FF
+    bne     @waiting_for_connection
+    dey
     bne     @waiting_for_connection
     lda     #ECONNREFUSED
     rts

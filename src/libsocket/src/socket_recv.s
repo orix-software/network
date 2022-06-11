@@ -32,18 +32,7 @@
     jsr     _ch395_get_glob_int_status
 
 
-;.ifdef debug_socket
-    pha
 
-   ; ldy     #$00
-   ; ldx     #$03
-   ; stx     DEFAFF
-
-  ;  BRK_KERNEL XDECIM
-
-
-    pla
-;.endif
 
 
     and     socket_test
@@ -51,11 +40,11 @@
     beq     @read_buffer
 
 
-    ldy      #$10
+    ldy      #$FF
 @wait:
+    nop
     dey
     bne     @wait
-
 
     ldx     save_x
 

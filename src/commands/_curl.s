@@ -12,7 +12,7 @@ curl_debug_out=0
     curl_main_argsv := userzp ; 2 bytes
     curl_main_argsc := userzp+2
 
-    curl_nb_ip      := userzp+3 ; 4 bytes
+    curl_ip_dest      := userzp+3 ; 4 bytes
 
     curl_ptr1       := userzp+7 ; 2 bytes
 
@@ -41,6 +41,49 @@ curl_debug_out=0
 
     stx     curl_main_argsc
 
+   ; lda     ip_to_reach
+   ; sta     curl_ip_dest
+    ;lda     ip_to_reach+1
+   ; sta     curl_ip_dest+1
+    ;lda     ip_to_reach+2
+    ;sta     curl_ip_dest+2
+   ; lda     ip_to_reach+3
+    ;sta     curl_ip_dest+3
+
+    cpx     #$02
+    beq     @ip_provided
+
+    print   str_missing_ip
+    rts
+
+@ip_provided:
+
+    ldx     #$01 ; get arg 2 ; Get the third param
+    lda     curl_main_argsv
+    ldy     curl_main_argsv+1
+    BRK_KERNEL XGETARGV
+
+
+    jsr     convert_to_ip_string_to_binary
+
+    sta     curl_ip_dest
+    sty     curl_ip_dest+1
+    stx     curl_ip_dest+2
+    lda     RES
+    sta     curl_ip_dest+3
+
+    lda     curl_ip_dest
+
+    ldy     #$00
+    ldx     #$03
+    stx     DEFAFF
+    BRK_KERNEL XDECIM
+
+    ; A & Y ptr of the string
+    ; A, Y, X RES contains 4 bytes value
+    ; A equals to 0 if not a valid ip
+
+    ;BRK_KERNEL  XWSTR0
 
 
     malloc curl_buffer_size_main_memory,main_buffer_ptr,str_oom
@@ -61,9 +104,11 @@ curl_debug_out=0
     ldx     #CH395_PROTO_TYPE_TCP
     jsr     _ch395_set_proto_type_sn
 
+
+
     ; Set ip address
-    ldy     #<ip_to_reach
-    ldx     #>ip_to_reach
+    ldy     #<curl_ip_dest
+    ldx     #>curl_ip_dest
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_set_ip_addr_sn
 
@@ -450,6 +495,8 @@ curl_debug_out=0
 
     BRK_KERNEL XFWRITE
     rts
+str_missing_ip:
+    .byte "Missing IP",$0A,$0D,0
 str_int_status_sn_global:
     .byte "Int status sn Global :",0
 .ifdef curl_debug
@@ -493,4 +540,5 @@ status_socket:
     .res 1
 save_x:
     .res 1
+
 .endproc

@@ -267,6 +267,7 @@ str_no_networking:
 .include "commands/_nc.s"
 .include "commands/_ping.s"
 .include "commands/_ip.s"
+.include "commands/_videotx.s"
 
 
 ;.include "functions/resolver.s"
@@ -413,6 +414,8 @@ command9_str:
     .asciiz "ping"
 command10_str:
     .asciiz "ip"
+command11_str:
+    .asciiz "videotx"
 
 commands_text:
     .addr command0_str
@@ -426,6 +429,7 @@ commands_text:
     .addr command8_str
     .addr command9_str
     .addr command10_str
+    .addr command11_str
 
 commands_address:
     .addr _netstat
@@ -439,6 +443,7 @@ commands_address:
     .addr _nc
     .addr _ping
     .addr _ip
+    .addr _videotx
 
 commands_version:
         .ASCIIZ "0.0.1"

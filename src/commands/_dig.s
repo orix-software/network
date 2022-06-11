@@ -1,4 +1,6 @@
 
+;debug_dig = 1
+
 .proc _dig
 
     XMAINARGS = $2C
@@ -17,9 +19,33 @@
     sta     save_argv
     sty     save_argv+1
 
-    cpy     #01 ; One arg ?
-   ; bne     @exit
+  ;  cpx     #02 ; One arg ?
+   ; bne     @continue_dig
     ; AYX TR1
+
+; Debug
+
+
+.ifdef debug_dig
+    ldx     #$01 ; get arg 2 ; Get the third param
+    lda     save_argv
+    ldy     save_argv+1
+
+
+    BRK_KERNEL XGETARGV
+    BRK_KERNEL XWSTR0
+
+
+.endif
+
+
+    ldx     #$01 ; get arg 2 ; Get the third param
+    lda     save_argv
+    ldy     save_argv+1
+    BRK_KERNEL XGETARGV
+
+
+@continue_dig:
     jsr     gethostbyname
 
     cmp     #$00
