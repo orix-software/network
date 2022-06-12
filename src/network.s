@@ -364,8 +364,9 @@ command2_str:
     .asciiz "telnetd"
 command3_str:
     .asciiz "ifcfg"
-command4_str:
-    .asciiz "nd"
+
+; Command 4
+
 command5_str:
     .asciiz "dig"
 command6_str:
@@ -388,7 +389,7 @@ commands_text:
     .addr command1_str
     .addr command2_str
     .addr command3_str
-    .addr command4_str
+
     .addr command5_str
     .addr command6_str
     .addr command7_str
@@ -403,7 +404,6 @@ commands_address:
     .addr _curl
     .addr _telnetd
     .addr _ifconfig
-    .addr _nd
     .addr _dig
     .addr _ifdown
     .addr _resvctl
@@ -445,13 +445,13 @@ list_commands:
         .addr command0_str
 ; $fff7
 number_of_commands:
-        .byt 13
+        .byt 12
 signature_address:
         .word   rom_signature
 
 ; ----------------------------------------------------------------------------
 ; Version + ROM Type
-ROMDEF: 
+ROMDEF:
         .addr network_start
 
 ; ----------------------------------------------------------------------------
