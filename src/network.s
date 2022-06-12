@@ -268,6 +268,7 @@ str_no_networking:
 .include "commands/_ping.s"
 .include "commands/_ip.s"
 .include "commands/_videotx.s"
+.include "commands/_netgui.s"
 
 
 ;.include "functions/resolver.s"
@@ -316,45 +317,8 @@ __modify:
 
 
 
-.proc str2int8
-    ; A the number
-    pha
-    sec
-    sbc      #200
-    bcs      @not_greater_200
-    ldy      #'2'
-@not_greater_200:
-    sbc      #100
-    bcs      @not_greater_100
-    ldy      #'2'
-@not_greater_100:
-
-   ; and     #%00001111 ; 1;2;4;8
-;    tax
-    ;lda     table_str2int8,x
-    ;tay
-
-    pla
-    rts
-.endproc
-table_str2int8:
-    .byte "0123456789012345"
-
-;conntrack_ip:
-    ;.res 4*NETWORK_MAX_SOCKET
-;conntrack_dest_port:
-    ;.res NETWORK_MAX_SOCKET
-;conntrack_src_port:
-    ;.res NETWORK_MAX_SOCKET
 
 
-; Vars 
-mac_address_str:
-    .res 6
-ip_str:
-    .res 21,0
-stack_ip_started_flag:
-    .res 1
 
 conntrack_ip:
     .res 4*NETWORK_MAX_SOCKET
@@ -382,12 +346,12 @@ str_chip_network_not_found:
 str_cable_disconnected:
     .byte $0D,$0A,"Error : Cable disconnected ...",$0D,$0A,0
 str_impossible_to_start_stack:
-    .byte "Error : Impossible to start stack ...",$0D,$0A,0    
+    .byte "Error : Impossible to start stack ...",$0D,$0A,0
 
-str_ok:   
-   .byte $82,"[OK]",$0D,0 
-str_nok:   
-   .byte $81,"[FAILED]",$0D,0   
+str_ok:
+   .byte $82,"[OK]",$0D,0
+str_nok:
+   .byte $81,"[FAILED]",$0D,0
 
 str_busy:
     .byte "Busy.",$0D,$0A,0
@@ -416,6 +380,8 @@ command10_str:
     .asciiz "ip"
 command11_str:
     .asciiz "videotx"
+command12_str:
+    .asciiz "netgui"
 
 commands_text:
     .addr command0_str
@@ -430,6 +396,7 @@ commands_text:
     .addr command9_str
     .addr command10_str
     .addr command11_str
+    .addr command12_str
 
 commands_address:
     .addr _netstat
@@ -444,6 +411,7 @@ commands_address:
     .addr _ping
     .addr _ip
     .addr _videotx
+    .addr _netgui
 
 commands_version:
         .ASCIIZ "0.0.1"
@@ -477,7 +445,7 @@ list_commands:
         .addr command0_str
 ; $fff7
 number_of_commands:
-        .byt 11
+        .byt 13
 signature_address:
         .word   rom_signature
 

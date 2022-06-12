@@ -44,42 +44,7 @@ tmp_protocol:
 socket_state:
     .res NETWORK_MAX_SOCKET
 
-socket_addr_low:
-    .byte <socket_0
-    .byte <socket_1
-    .byte <socket_2
-    .byte <socket_3
-    .byte <socket_4
-    .byte <socket_5
-    .byte <socket_6
-    .byte <socket_7
-socket_addr_high:
-    .byte >socket_0
-    .byte >socket_1
-    .byte >socket_2
-    .byte >socket_3
-    .byte >socket_4
-    .byte >socket_5
-    .byte >socket_6
-    .byte >socket_7
 
 socket_protocol:
     .res NETWORK_MAX_SOCKET
 
-
-socket_0:
-    .tag _SOCKET
-socket_1:
-    .tag _SOCKET
-socket_2:
-    .tag _SOCKET
-socket_3:
-    .tag _SOCKET
-socket_4:
-    .tag _SOCKET
-socket_5:
-    .tag _SOCKET
-socket_6:
-    .tag _SOCKET
-socket_7:
-    .tag _SOCKET

@@ -42,8 +42,16 @@
     cmp     #SOCK_DGRAM   ; Udp ? yes
     beq     @connected
 
+   ; print   #'T'
     lda     save_socket_id
     jsr     _ch395_tcp_connect_sn
+
+@waiting_for_tcp_connect:
+    jsr     _ch395_get_cmd_status
+    cmp     #CH395_ERR_SUCCESS
+    bne     @waiting_for_tcp_connect
+    beq     @connected
+
 
 ; Waiting for connection
     ldy     #$00

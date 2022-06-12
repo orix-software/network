@@ -41,15 +41,6 @@ curl_debug_out=0
 
     stx     curl_main_argsc
 
-   ; lda     ip_to_reach
-   ; sta     curl_ip_dest
-    ;lda     ip_to_reach+1
-   ; sta     curl_ip_dest+1
-    ;lda     ip_to_reach+2
-    ;sta     curl_ip_dest+2
-   ; lda     ip_to_reach+3
-    ;sta     curl_ip_dest+3
-
     cpx     #$02
     beq     @ip_provided
 
