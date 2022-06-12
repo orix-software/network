@@ -380,7 +380,7 @@ command9_str:
 command10_str:
     .asciiz "ip"
 command11_str:
-    .asciiz "videotx"
+    .asciiz "v"
 command12_str:
     .asciiz "netgui"
 

@@ -38,12 +38,13 @@
 
     stx     videotex_main_argsc
 
+    jmp     @ip_provided
+
     cpx     #$02
     beq     @ip_provided
 
     print   str_missing_ip
-    
-    
+
     rts
 
 @ip_provided:
@@ -53,16 +54,20 @@
     ldy     videotex_main_argsv+1
     BRK_KERNEL XGETARGV
 
-    jsr     convert_to_ip_string_to_binary
+    ;jsr     convert_to_ip_string_to_binary
 
+    lda     #192
     sta     videotex_ip_dest
    ; sta     server
+    ldy     #168
     sty     videotex_ip_dest+1
  ;   sty     server+1
+    ldx     #1
     stx     videotex_ip_dest+2
   ;  stx     server+2
     lda     RES
  ;   sta     server+3
+    lda     #77
     sta     videotex_ip_dest+3
 
 

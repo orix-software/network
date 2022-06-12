@@ -21,7 +21,6 @@
 
     BRK_KERNEL XGETARGV
 
-
     sta     ip_main_ptr1
     sty     ip_main_ptr1+1
 
