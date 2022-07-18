@@ -8,7 +8,7 @@
 
 ; X socket
 ; AY ptr
-; RES size buffer
+
 
 .proc socket_recv
     ;socket_test
@@ -31,17 +31,17 @@
 
     jsr     _ch395_get_glob_int_status
 
-
-
-
-
     and     socket_test
     cmp     socket_test
     beq     @read_buffer
 
-
     ldy      #$FF
 @wait:
+    nop
+    nop
+    nop
+    nop
+    nop
     nop
     dey
     bne     @wait
@@ -60,15 +60,12 @@
     lda     save_socket_id ; socket 0
     jsr     _ch395_get_int_status_sn
 
-
-
     and     #CH395_SINT_STAT_RECV
     cmp     #CH395_SINT_STAT_RECV
     beq     @read_buffer_here
 
-
     jmp     @restart_read_interrupt_socket
-    rts
+
 
 
 @read_buffer_here:
@@ -101,7 +98,9 @@
 
     rts
 @exit_get:
-    lda     #$FF
+
+    ldx     #ETIMEDOUT
+    lda     #$00
 
 
     rts

@@ -42,6 +42,12 @@
     cmp     #SOCK_DGRAM   ; Udp ? yes
     beq     @connected
 
+    sta     $6000
+    sta     $6001
+
+    lda     #$12
+    sta     $bb80+40
+
     lda     save_socket_id
     jsr     _ch395_tcp_connect_sn
 

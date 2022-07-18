@@ -19,8 +19,11 @@
     sta     save_argv
     sty     save_argv+1
 
-  ;  cpx     #02 ; One arg ?
-   ; bne     @continue_dig
+    cpx     #02 ; One arg ?
+    beq     @continue_dig
+    print   @str_missing_arg
+    crlf
+    rts
     ; AYX TR1
 
 ; Debug
@@ -37,7 +40,7 @@
 
 
 .endif
-
+@continue_dig:
 
     ldx     #$01 ; get arg 2 ; Get the third param
     lda     save_argv
@@ -45,7 +48,7 @@
     BRK_KERNEL XGETARGV
 
 
-@continue_dig:
+
     jsr     gethostbyname
 
     cmp     #$00
@@ -53,13 +56,14 @@
 
     print   @str_cannot_resolve
     jmp     @exit
-    rts
+
 
 @display:
+
     pha
     sta     savea
-    stx     savex
     sty     savey
+    stx     savex
     lda     TR1
     sta     savetr1
     lda     savea
@@ -101,5 +105,7 @@
     rts
 @str_cannot_resolve:
     .byte "Can not resolv",$0A,$0D,$00
+@str_missing_arg:
+    .asciiz "Missing arg"
 
 .endproc

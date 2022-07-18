@@ -3,6 +3,11 @@
 
 ;debug_gethostbyname = 1
 
+; Return IP  :
+; A, Y, X, TR1
+
+
+
 .proc gethostbyname
 
     main_buffer_ptr:= HRS1
@@ -32,6 +37,7 @@
 @parse_host:
     lda     (RES),y
     beq     @out_first
+
     cmp     #'.'
     beq     @inc_res
     iny
@@ -39,6 +45,8 @@
     inc     $fe   ; Inc for char
 
     jmp     @parse_host
+@slash_detected_or_port:
+
 @inc_res:
 
 
@@ -74,43 +82,6 @@
 
 @out_first:
 
-   ; lda     $fe
-   ; ldy     #$00
-   ; ldx     #$03
-   ; stx     DEFAFF
-   ; BRK_KERNEL XDECIM
-
-
-
-
- ;   crlf
-;@go:
- ;   lda     #<header2
-  ;  sta     $d0
-   ; lda     #>header2
-;    sta     $d1
-
- ;   ldy     #$00
-;@medebug:
-    ;lda     ($d0),y
-    ;sty     save_x
-  ;  ldy     #$00
-  ;  ldx     #$03
-  ;  stx     DEFAFF
-
-   ; BRK_KERNEL XDECIM
-   ; print #' '
-   ; ldy     save_x
-   ; iny
-   ; cpy     $fe
-   ; bne     @medebug
-
-
-    ;crlf
-
-    ;.byte $00    ;- zero byte to end the QNAME
-    ;.byte $00,$01 ;- QTYPE
-    ;.byte $00,$01 ;- QCLASS
 
     ; store last length
     tya         ; Store length
@@ -137,14 +108,9 @@
     lda     #$01
     sta     (RESB),y
 
-
-
-
-
-
     malloc 4096,main_buffer_ptr,str_oom
     sta     RES
-    stx     RES+1
+    sty     RES+1
 
     lda     stack_ip_started_flag
     bne     @start
@@ -257,6 +223,11 @@
 
     jsr     socket_recv
 
+    cpx     #ETIMEDOUT
+    bne     @store
+    print   str_timeout
+    rts
+@store:
     sta     length_receveived
 
 .ifdef debug_gethostbyname
@@ -316,16 +287,17 @@
 @go:
 
     ; check if it's valid
-    ldy     #$3
+    ldy     #$03
     lda     (main_buffer_ptr),y
     cmp     #$83
     beq     @nx_domain_error
 
-    lda     #12
+    lda     #11 ; number of entries returns
     clc
-    adc     $fe
-    tay
+    adc     $FE
+    tay 
 
+    iny     ; At this step Y is at the first byte of the first entries
     ;ldy     #44
 @L100:
     lda     (main_buffer_ptr),y
@@ -357,6 +329,8 @@
 @nx_domain_error:
     lda     #$00
     rts
+str_timeout:
+    .byte "Timeout ... ",$0D,$0A,$00
 .ifdef debug_gethostbyname
 @number_bytes_received:
     .res 2

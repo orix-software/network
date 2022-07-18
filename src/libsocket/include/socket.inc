@@ -30,7 +30,7 @@ EISCONN = 56 ; Socket is already connected
 ENOTCONN = 57 ;Socket is not connected
 ;ESHUTDOWN 58 Can't send after shutdown
 ;ETOOMANYREFS  59 Too many references
-;ETIMEDOUT 60 Connection timed out
+ETIMEDOUT=60 ; Connection timed out
 ECONNREFUSED=61 ;Connection refused
 ;EHOSTUNREACH 65 No route to host
 EISBUSY = 100 ; Socket busy

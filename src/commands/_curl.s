@@ -3,22 +3,21 @@
 
 .define curl_buffer_size_main_memory 4096
 
-;curl_debug=0
 
 curl_debug_out=0
 
+.include "../libcurl/include/curl.inc"
+
 .proc _curl
 
-    curl_main_argsv := userzp ; 2 bytes
-    curl_main_argsc := userzp+2
-
-    curl_ip_dest      := userzp+3 ; 4 bytes
-
-    curl_ptr1       := userzp+7 ; 2 bytes
-
-    curl_ip_byte      := userzp+11 ; 4 bytes
-
-    curl_dest_port_byte := userzp+15 ; 4 bytes
+    curl_main_argsv      := userzp    ; 2 bytes
+    curl_main_argsc      := userzp+2  ; 1 byte
+    curl_ip_dest         := userzp+3  ; 4 bytes
+    curl_ptr1            := userzp+7  ; 2 bytes
+    curl_struct_ptr      := userzp+9  ; 2 bytes
+    curl_current_ptr_arg := userzp+11 ; 2 bytes
+    curl_bkp_offset_src  := userzp+13 ; 1 byte
+    curl_bkp_offset_dest := userzp+14 ; 1 byte
 
 
     lda     stack_ip_started_flag
@@ -45,15 +44,95 @@ curl_debug_out=0
     beq     @ip_provided
 
     print   str_missing_ip
+@exit:
     rts
 
+@exit_oom:
+    print @str_oom
+    rts
+@str_oom:
+    .asciiz "OOM"
+
 @ip_provided:
+    malloc  .sizeof(curl_struct)
+    cmp     #$00
+    bne     @store
+    cpy     #$00
+    bne     @store
+    beq     @exit_oom
+
+@store:
+    sta     curl_struct_ptr
+    sty     curl_struct_ptr+1
+
+    jsr     curl_init_object
 
     ldx     #$01 ; get arg 2 ; Get the third param
     lda     curl_main_argsv
     ldy     curl_main_argsv+1
     BRK_KERNEL XGETARGV
+    sta     curl_current_ptr_arg
+    sty     curl_current_ptr_arg+1
 
+    jsr     is_a_host
+    cmp     #01
+    beq     @is_an_ip
+    print   str_ishost
+
+    jsr     curl_parse_url
+
+    lda     curl_struct_ptr
+    ldy     curl_struct_ptr+1
+    jsr     curl_print_object
+
+    ; Compute the ptr of hostname in curl struct and send it to resolver
+    lda     curl_struct_ptr+1
+    sta     curl_ptr1+1
+
+    lda     #curl_struct::hostname
+    clc
+    adc     curl_struct_ptr
+    bcc     @skip_inc
+    inc     curl_ptr1+1
+@skip_inc:
+    ldy     curl_ptr1+1
+    ; A and Y are set to hostname ptr of curl struct
+    jsr     gethostbyname
+    cmp     #$00
+    bne     @resolve_ok
+
+    print   str_cannot_resolve
+
+
+    rts
+@resolve_ok:
+
+;A, X, Y, TR1
+    ; now save in struct
+    sty     curl_ptr1 ; Save Y
+    ldy     #curl_struct::ip_dest
+    sta     (curl_struct_ptr),y
+    iny
+    lda     curl_ptr1
+    sta     (curl_struct_ptr),y
+    iny
+    txa
+    sta     (curl_struct_ptr),y
+    iny
+    lda     TR1
+    sta     (curl_struct_ptr),y
+
+    lda     curl_struct_ptr
+    ldy     curl_struct_ptr+1
+    jsr     curl_print_object
+
+    lda     curl_struct_ptr
+    ldy     curl_struct_ptr+1
+    jsr     curl_easy_perform
+    rts
+
+@is_an_ip:
+    ; Checking if it's a host
 
     jsr     convert_to_ip_string_to_binary
 
@@ -98,8 +177,8 @@ curl_debug_out=0
 
 
     ; Set ip address
-    ldy     #<curl_ip_dest
-    ldx     #>curl_ip_dest
+    ldy     #<ip_to_reach
+    ldx     #>ip_to_reach
     lda     #CH395_SOCKET0 ; socket 0
     jsr     _ch395_set_ip_addr_sn
 
@@ -513,7 +592,7 @@ str_cannot_connect_to_tcp_socket:
 fp_curl:
     .res 2
 ip_to_reach:
-    .byte  $c0,$A8,$01,$4D
+    .byte  $c0,$A8,$08,199
 
 urlToCall:
     .byte "GET /",$0D,$0A,$0D,$0A
@@ -531,5 +610,13 @@ status_socket:
     .res 1
 save_x:
     .res 1
+str_ishost:
+    .asciiz "Is host!"
+str_cannot_resolve:
+    .byte "Can not resolv",$0A,$0D,$00
+.include "../libcurl/curl_print_object.s"
+.include "../libcurl/curl_parse_url.s"
+.include "../libcurl/curl_init_object.s"
+.include "../libcurl/curl_easy_perform.s"
 
 .endproc

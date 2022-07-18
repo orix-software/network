@@ -4,8 +4,22 @@
 ; Y SOCK_STREAM
 ; X : AF_INET (erased and not used)
 
+SOCKET_DEBUG=1
+
 .proc socket
     ; Looking for available socket
+
+.ifdef SOCKET_DEBUG
+    sta     debug_save_A
+    sty     debug_save_Y
+    stx     debug_save_X
+    print str_opening_socket
+    lda     debug_save_A
+    ldy     debug_save_Y
+    ldx     debug_save_X
+.endif
+
+
     ldx     #$00
 @L1:
     lda     socket_state,x
@@ -29,7 +43,7 @@ socketfound:
 
     ldx     tmp_socket
     lda     tmp_protocol
-    sta     socket_protocol
+    sta     socket_protocol,x
 
 
     lda     tmp_socket ; return the id of the socket
@@ -48,3 +62,13 @@ socket_state:
 socket_protocol:
     .res NETWORK_MAX_SOCKET
 
+.ifdef SOCKET_DEBUG
+str_opening_socket:
+    .asciiz "Opening socket ... "
+debug_save_A:
+    .res 1
+debug_save_X:
+    .res 1
+debug_save_Y:
+    .res 1
+.endif

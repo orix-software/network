@@ -7,16 +7,14 @@
     ldy     #>ifconfig_header
     BRK_KERNEL XWSTR0
 
+
     lda     #<mac_address_str
     ldx     #>mac_address_str
     jsr     _ch395_get_mac_adress
 
 
     ldx     #$00
-    ;stx     saveX
 @L2:
-    ;ldx     saveX
-
     lda     mac_address_str,x
     BRK_KERNEL XHEXA
     BRK_KERNEL XWR0
