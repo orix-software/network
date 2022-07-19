@@ -11,6 +11,7 @@
     ora     HRS1
     sta     (curl_lib_ptr1),y
 
+    ; store fp
     ldy     #curl_struct::curl_opt_ptr
     lda     RES
     sta     (curl_lib_ptr1),y

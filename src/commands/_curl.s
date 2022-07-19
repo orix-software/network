@@ -94,15 +94,26 @@ curl_debug_out=0
     sta     curl_current_ptr_arg
     sty     curl_current_ptr_arg+1
 
-    fopen (curl_current_ptr_arg), O_WRONLY|O_CREAT,,curl_fp
+    fopen (curl_current_ptr_arg), (O_WRONLY | O_CREAT | O_TRUNC),,curl_fp
+
+    cpx     #$FF
+    bne     @ok_fopen
+    cmp     #$FF
+    bne     @ok_fopen
+    print   str_cannot_open
+    print   (curl_current_ptr_arg)
+    rts
+@ok_fopen:
+    sta     RES
+    stx     RES+1
 
     lda     #CURLOPT_WRITEDATA
     sta     HRS1
 
     lda     curl_fp
-    sta     RES
+   ; sta     RES
     lda     curl_fp+1
-    sta     RES+1
+  ;  sta     RES+1
 
     lda     curl_struct_ptr
     ldy     curl_struct_ptr+1
@@ -236,7 +247,8 @@ length_receveived:
 main_buffer_ptr:
     .res 2
 
-
+str_cannot_open:
+    .asciiz "Can not open :"
 
 
 str_ishost:

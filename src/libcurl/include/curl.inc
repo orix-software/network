@@ -26,7 +26,8 @@ curl_count_0D_header     := $E5 ; 1 byte
 curl_dest_port           := $E6
 curl_pos_length_file_str := $E6 ; 1 byte
 curl_ip_dest             := $E8
-curl_buffer              := $EA ; 2 bytes
+curl_buffer              := $EA ; 2 byte
+; let curl_tmp1 near curl_tmp1 because it's used for a ptr
 curl_tmp1                := $EC ; 1 byte
 curl_tmp2                := $ED
 curl_fp                  := $EE ; 2 bytes

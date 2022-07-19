@@ -185,8 +185,6 @@ curl_easy_perform_debug = 1
     sta     curl_tmp1 ; Store length
     stx     curl_tmp2
 
-    print   str_number_bytes
-    crlf
     lda     curl_tmp1
     ldy     #$00
     ldx     #$03 ;
@@ -356,13 +354,34 @@ curl_easy_perform_debug = 1
 @do_not_remove_to_high_buffer2:
     sta     curl_lib_ptr2
 
+; Checking if option is set
+
+    ldy     #curl_struct::curl_opt
+    lda     (curl_lib_ptr1),y
+    and     #CURLOPT_WRITEDATA
+    cmp     #CURLOPT_WRITEDATA
+    bne     @output_screen
+
+    ldy     #curl_struct::curl_opt_ptr
+    lda     (curl_lib_ptr1),y
+    sta     curl_fp
+    iny
+    lda     (curl_lib_ptr1),y
+    sta     curl_fp+1
 
 
+    fwrite (curl_lib_ptr2), curl_tmp1, 1, curl_fp
+    fclose(curl_fp)
+    jmp     @close_socket
 
+
+; Output to screen
+
+@output_screen:
 
     lda     curl_tmp2
     beq     @display_end
-    cgetc
+
     ldy     #$00
 @displ3:
     lda     (curl_lib_ptr2),y
@@ -375,7 +394,7 @@ curl_easy_perform_debug = 1
 
     lda     curl_tmp1
     beq     @skip_end_buffer2
-    cgetc
+
 @display_end:
     ldy     #$00
 @displ2:
