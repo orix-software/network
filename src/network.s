@@ -128,7 +128,7 @@ str_no_networking:
 .include "config.s"
 
 .include "functions/_socketclose.s"
-.include "functions/_connect.s"
+
 
 
 
@@ -292,7 +292,7 @@ parse_vector:
         .byt $00,$00
 ; fff3
 adress_commands:
-        .addr commands_address   
+        .addr commands_address
 ; fff5
 list_commands:
         .addr command0_str

@@ -114,6 +114,27 @@
 
 @uri_eos:
     crlf
+    print   str_options
+    ldy     #curl_struct::curl_opt
+    lda     (RES),y
+    pha
+    and     #CURLOPT_HEADER
+    cmp     #CURLOPT_HEADER
+    bne     @NO_CURLOPT_HEADER
+    print   str_CURLOPT_HEADER
+@NO_CURLOPT_HEADER:
+    pla
+
+    pha
+    and     #CURLOPT_WRITEDATA
+    cmp     #CURLOPT_WRITEDATA
+    bne     @NO_CURLOPT_WRITEDATA
+    print   str_CURLOPT_WRITEDATA
+@NO_CURLOPT_WRITEDATA:
+    pla
+
+
+    crlf
 
     rts
 str_curl_object:
@@ -126,4 +147,10 @@ str_ip_dest:
     .asciiz " Ip : "
 str_uri:
     .asciiz " Uri : "
+str_options:
+    .asciiz " Options : "
+str_CURLOPT_HEADER:
+    .asciiz "CURLOPT_HEADER "
+str_CURLOPT_WRITEDATA
+    .asciiz "CURLOPT_WRITEDATA "
 .endproc

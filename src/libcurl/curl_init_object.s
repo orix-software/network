@@ -27,7 +27,9 @@
     sta     (RES),y
     iny
     sta     (RES),y
-
+    ; A = 0
+    ldy     #curl_struct::curl_opt
+    sta     (RES),y
 
 
 

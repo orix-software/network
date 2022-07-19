@@ -36,17 +36,15 @@
     rts
 
 @continue:
-
+.ifdef  SOCKET_OPEN_DEBUG
+    print   str_socket_opened
+.endif
     ldx     save_socket_id
     lda     socket_protocol,x
     cmp     #SOCK_DGRAM   ; Udp ? yes
     beq     @connected
 
-    sta     $6000
-    sta     $6001
 
-    lda     #$12
-    sta     $bb80+40
 
     lda     save_socket_id
     jsr     _ch395_tcp_connect_sn
@@ -79,4 +77,6 @@ save_x:
     .res 1
 save_socket_id:
     .res 1
+str_socket_opened:
+    .asciiz "Socket opened"
 .endproc

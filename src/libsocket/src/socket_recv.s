@@ -10,6 +10,9 @@
 ; AY ptr
 
 
+; Output :
+; X error (#ETIMEDOUT)
+
 .proc socket_recv
     ;socket_test
     stx     save_socket_id
@@ -35,8 +38,11 @@
     cmp     socket_test
     beq     @read_buffer
 
-    ldy      #$FF
+    ldy      #$00
 @wait:
+    nop
+    nop
+    nop
     nop
     nop
     nop
