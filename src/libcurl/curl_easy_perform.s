@@ -369,11 +369,9 @@ curl_easy_perform_debug = 1
     lda     (curl_lib_ptr1),y
     sta     curl_fp+1
 
-
-    fwrite (curl_lib_ptr2), curl_tmp1, 1, curl_fp
+    fwrite (curl_lib_ptr2), (curl_tmp1), 1, curl_fp
     fclose(curl_fp)
     jmp     @close_socket
-
 
 ; Output to screen
 

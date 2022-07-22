@@ -33,5 +33,6 @@ curl_tmp2                := $ED
 curl_fp                  := $EE ; 2 bytes
 curl_savey               := $F0 ; one byte
 curl_lib_ptr2            := $F2 ; 2 bytes
+curl_lib_ptr3            := $F4 ; 2 bytes
 
 
