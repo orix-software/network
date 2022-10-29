@@ -19,18 +19,17 @@ curl_easy_perform_debug = 1
     ; Invalid socket here
 
     rts
-@continue:
 
+@continue:
     ; Let's compute
     lda     #curl_struct::ip_dest
     clc
     adc     curl_lib_ptr1
     bcc     @skip_inc_ip_dest
     inc     curl_ip_dest+1
+
 @skip_inc_ip_dest:
     sta     curl_ip_dest
-
-
 
     ldy     #curl_struct::dest_port
     lda     (curl_lib_ptr1),y
@@ -118,6 +117,7 @@ curl_easy_perform_debug = 1
     inc     curl_tmp2
     ldy     curl_tmp2
     jmp     @L5
+
 @eos_hostname:
     ldy     curl_tmp1
     ; crlf twice
@@ -171,7 +171,6 @@ curl_easy_perform_debug = 1
     jmp     @close_socket
 
 @success_send:
-
     ldx     curl_current_socket
     lda     curl_buffer
     ldy     curl_buffer+1
@@ -181,16 +180,23 @@ curl_easy_perform_debug = 1
     bne     @store
     print   str_timeout
     rts
+
 @store:
     sta     curl_tmp1 ; Store length
     stx     curl_tmp2
 
+    print   str_number_bytes
+    ; Displays length
     lda     curl_tmp1
     ldy     #$00
     ldx     #$03 ;
     stx     DEFAFF
-
     BRK_KERNEL XDECIM
+
+    crlf
+
+
+
     lda     curl_buffer
     ldy     curl_buffer+1
     sta     curl_lib_ptr2
@@ -229,6 +235,12 @@ curl_easy_perform_debug = 1
     cpx     str_content_length_size
     bne     @loop_content
 
+    tya
+    pha
+    print    str_content_length ; Display "content length" string
+    pla
+    tay
+
 ;********************************************************
 ; Display content-length
 ;********************************************************
@@ -253,6 +265,7 @@ curl_easy_perform_debug = 1
     ldy     curl_savey
     iny
     bne     @display_size_content_length
+
 @exit_content_length:
     ; Store 0 to the string
     ; remove Y (parse to the size of the file read)
@@ -287,6 +300,8 @@ curl_easy_perform_debug = 1
 
 @out_str:
 
+    crlf
+
 ;********************************************************
 ; Looking for the end of the header
 ;********************************************************
@@ -318,6 +333,7 @@ curl_easy_perform_debug = 1
     bne     @no_inc_for_header_0A
     inc     curl_lib_ptr2+1
     dec     curl_tmp2
+
 @no_inc_for_header_0A:
     jmp     @verif
 @inc_0D:
@@ -422,7 +438,7 @@ error_send:
 str_timeout:
     .asciiz "tmout"
 str_number_bytes:
-    .asciiz "Number bytes : "
+    .asciiz "Number bytes received: "
 str_content_length:
     .asciiz "content-length: "
 str_content_length_size:

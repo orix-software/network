@@ -8,6 +8,8 @@
 
     XMAINARGS = $2C
     XGETARGV = $2E
+
+    lda     #$00 ; return args with cut
     BRK_KERNEL XMAINARGS
     sta     ip_main_argsv
     sty     ip_main_argsv+1

@@ -12,6 +12,8 @@
 
     XMAINARGS = $2C
     XGETARGV = $2E
+
+    lda     #$00 ; return args with cut
     BRK_KERNEL XMAINARGS
     sta     resvctl_main_argsv
     sty     resvctl_main_argsv+1

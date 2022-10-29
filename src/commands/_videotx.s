@@ -20,7 +20,6 @@
     ldy     #CH395_PROTO_TYPE_TCP
     jsr     socket
 
-    
     cmp     #INVALID_SOCKET
     bne     @continue
 
@@ -32,6 +31,8 @@
 
     XMAINARGS = $2C
     XGETARGV = $2E
+
+    lda     #$00 ; return args with cut
     BRK_KERNEL XMAINARGS
     sta     videotex_main_argsv
     sty     videotex_main_argsv+1
@@ -60,8 +61,7 @@
     sta     $b7fd
     sta     $b7fe
     sta     $b7ff
-    
-    
+
 
     ldx     #$01 ; get arg 2 ; Get the third param
     lda     videotex_main_argsv

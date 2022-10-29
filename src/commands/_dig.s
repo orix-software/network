@@ -13,6 +13,7 @@
     savea :=  userzp+5
     savetr1 :=  userzp+6
 
+    lda     #$00 ; return args with cut
     BRK_KERNEL XMAINARGS
 
     stx     save_argc

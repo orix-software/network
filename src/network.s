@@ -94,6 +94,7 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 
 ; libnetdb
 .include "libnetdb/src/gethostbyname.s"
+.include "libnetdb/src/netdberror.s"
 
 
 str_oom:
@@ -128,8 +129,6 @@ str_no_networking:
 .include "config.s"
 
 .include "functions/_socketclose.s"
-
-
 
 
 .proc init_bank
@@ -272,7 +271,7 @@ commands_version:
 rom_signature:
 	.byte   "Network " ; Space must be present
 version:
-    .asciiz "v2022.3"
+    .asciiz "v2022.4"
 
 ; ----------------------------------------------------------------------------
 ; Copyrights address

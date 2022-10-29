@@ -60,7 +60,7 @@
     jsr     _ch395_get_int_status_sn
     and     #CH395_SINT_STAT_CONNECT
     cmp     #CH395_SINT_STAT_CONNECT
-    beq     @connected
+    beq     @connected_tcp
     ldx     save_x
     inx
     cpx     #$FF
@@ -70,13 +70,23 @@
     lda     #ECONNREFUSED
     rts
 
+@connected_tcp:
+    print   str_socket_opened_tcp
+    lda     #$00
+    rts
+
 @connected:
+    print   str_socket_opened_udp
     lda     #$00
     rts
 save_x:
     .res 1
 save_socket_id:
     .res 1
+str_socket_opened_tcp:
+    .byte "[libsocket/socket_open_test.s][TCP] Socket opened",$0A,$0D,$00
+str_socket_opened_udp:
+    .byte "[libsocket/socket_open_test.s][UDP] Socket opened",$0A,$0D,$00
 str_socket_opened:
-    .asciiz "Socket opened"
+    .byte"[libsocket/socket_open_test.s] Socket opened",$0A,$0D,$00
 .endproc

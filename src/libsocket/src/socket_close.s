@@ -7,6 +7,9 @@ SOCKET_CLOSE_DEBUG=1
     sta     socket_state,x
 
 .ifdef SOCKET_CLOSE_DEBUG
+    ; save socket id
+    txa
+    pha
     print str_closing_socket
     txa
     ldy     #$00
@@ -15,11 +18,12 @@ SOCKET_CLOSE_DEBUG=1
     ldx     #$00
     BRK_KERNEL XDECIM
     crlf
+    pla
+    tax
 .endif
 
     ; Close socket
     txa
-    lda     #CH395_SOCKET0
     jsr     _ch395_close_socket_sn
 
     rts
@@ -27,6 +31,6 @@ SOCKET_CLOSE_DEBUG=1
 
 .ifdef SOCKET_CLOSE_DEBUG
 str_closing_socket:
-    .asciiz "Closing socket ... "
+    .byte "[libsocket/socket_close.s] Closing socket ... ",$00
 .endif
 

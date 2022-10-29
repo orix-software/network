@@ -1,16 +1,17 @@
 
 ; A and Y  : ptr of the name to resolve
 
-;debug_gethostbyname = 1
+; debug_gethostbyname = 1
 
 ; Return IP  :
 ; A, Y, X, TR1
 
+; If A is equal to 0, then errno is sent into X
 
 
 .proc gethostbyname
 
-    main_buffer_ptr:= HRS1
+    main_buffer_ptr := HRS1
 
     gethostby_name_packet_to_resolv:= HRS3
 
@@ -151,9 +152,8 @@
 .ifdef debug_gethostbyname
     print   @str_invalid_socket
 .endif
-
-    jmp     @close_socket_without_free_xmainargs
-
+    ; Invalid socket
+    jmp     @close_socket_and_return_error
 
 .ifdef debug_gethostbyname
 @str_invalid_socket:
@@ -168,16 +168,34 @@
     cmp     #EISCONN
     bne     @is_busy
 
+    jmp     @close_socket_and_return_error
+
 .ifdef debug_gethostbyname
     print   @socket_already_connected_error
 .endif
 
-    jmp     @close_socket
 
 @is_busy:
     cmp     #ENOTCONN
+    bne     @next_error
 
-    jmp     @close_socket
+    jmp     @close_socket_and_return_error
+
+
+@next_error:
+    rts
+
+
+
+@close_socket_and_return_error:
+    pha     ; save error
+    jsr     @close_socket
+    pla
+
+    tax     ; Return error code into X
+    lda     #$00 ; return A=0 error
+    rts
+
 
 @close_socket:
 @close_socket_without_free_xmainargs:
@@ -225,8 +243,10 @@
 
     cpx     #ETIMEDOUT
     bne     @store
+
     print   str_timeout
-    rts
+    jmp     @close_socket
+
 @store:
     sta     length_receveived
 
@@ -245,10 +265,6 @@
     BRK_KERNEL XDECIM
     BRK_KERNEL XCRLF
 .endif
-
-
-
-
 
 
 @end:
@@ -295,7 +311,7 @@
     lda     #11 ; number of entries returns
     clc
     adc     $FE
-    tay 
+    tay
 
     iny     ; At this step Y is at the first byte of the first entries
     ;ldy     #44
@@ -330,7 +346,7 @@
     lda     #$00
     rts
 str_timeout:
-    .byte "Timeout ... ",$0D,$0A,$00
+    .byte "[libnetdb/gethostbyname.s] socket timeout ... ",$0D,$0A,$00
 .ifdef debug_gethostbyname
 @number_bytes_received:
     .res 2

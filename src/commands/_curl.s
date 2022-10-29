@@ -26,6 +26,8 @@ curl_debug_out=0
     lda     #<str_no_networking
     ldy     #>str_no_networking
     BRK_KERNEL XWSTR0
+    lda     #$01
+    ldy     #$00
     rts
 
 @start:
@@ -33,7 +35,12 @@ curl_debug_out=0
 
 
     XMAINARGS = $2C
-    XGETARGV = $2E
+    XGETARGV  = $2E
+ 
+    lda     #$00 ; return args with cut
+
+ ;   initmainargs ptr_mainargs, value_address
+
     BRK_KERNEL XMAINARGS
     sta     curl_main_argsv
     sty     curl_main_argsv+1
@@ -45,6 +52,8 @@ curl_debug_out=0
 
 
 @usage:
+    print usage_str
+    crlf
     rts
 @exit:
     rts
@@ -69,7 +78,7 @@ curl_debug_out=0
 
     jsr     curl_init_object
 
-    ldx     #$02 ; looking if -o is set
+    ldx     #$02 ; (get second arg) looking if -o is set
     lda     curl_main_argsv
     ldy     curl_main_argsv+1
     BRK_KERNEL XGETARGV
@@ -102,18 +111,17 @@ curl_debug_out=0
     bne     @ok_fopen
     print   str_cannot_open
     print   (curl_current_ptr_arg)
+    crlf
+    lda     #$01 ; Error
+    ldy     #$01
     rts
+
 @ok_fopen:
     sta     RES
     stx     RES+1
 
     lda     #CURLOPT_WRITEDATA
     sta     HRS1
-
-    lda     curl_fp
-   ; sta     RES
-    lda     curl_fp+1
-  ;  sta     RES+1
 
     lda     curl_struct_ptr
     ldy     curl_struct_ptr+1
@@ -141,7 +149,6 @@ curl_debug_out=0
     sta     curl_current_ptr_arg
     sty     curl_current_ptr_arg+1
 
-
     jsr     curl_parse_url
 
     lda     curl_struct_ptr
@@ -163,6 +170,9 @@ curl_debug_out=0
     jsr     gethostbyname
     cmp     #$00
     bne     @resolve_ok
+    ; We get A=0 X_nberror
+
+    jsr     netdberror
 
     print   str_cannot_resolve
 
@@ -217,12 +227,7 @@ curl_debug_out=0
     lda     main_buffer_ptr+1
     sta     ptr1+1
 
-   ; fwrite ptr1, length_receveived, 1, fp_curl
-    ;rts
 
-  ;  fwrite ptr, size, count, fp
-
-   ; rts
     lda     main_buffer_ptr
     sta     PTR_READ_DEST
 
@@ -260,5 +265,9 @@ str_cannot_resolve:
 .include "../libcurl/curl_init_object.s"
 .include "../libcurl/curl_easy_perform.s"
 .include "../libcurl/curl_easy_setopt.s"
+
+usage_str:
+.asciiz "curl url -o outputfile"
+
 
 .endproc

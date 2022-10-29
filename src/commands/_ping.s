@@ -22,6 +22,8 @@ ICMP_HEAD_ID     =  512
 
     XMAINARGS = $2C
     XGETARGV = $2E
+
+    lda     #$00 ; return args with cut
     BRK_KERNEL XMAINARGS
     sta     ping_main_argsv
     sty     ping_main_argsv+1

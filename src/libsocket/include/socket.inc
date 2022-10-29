@@ -1,6 +1,6 @@
 
 SOCK_STREAM = CH395_PROTO_TYPE_TCP		; stream (connection) socket
-SOCK_DGRAM	= CH395_PROTO_TYPE_UDP		; datagram (conn.less) socket
+SOCK_DGRAM  = CH395_PROTO_TYPE_UDP		; datagram (conn.less) socket
 
 INVALID_SOCKET = 255
 SOCKET_ERROR =  254

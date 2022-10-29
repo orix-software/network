@@ -169,8 +169,6 @@
     bne     @copy_login
 
 
-
-
     lda     #TELNET_SOCKET_ID ; socket 0
     ldx     #>str_password
     stx     ptr1+1
@@ -228,7 +226,7 @@
     jsr     @displays_prompt
 
 @read_commands:
-    jsr     @read_telnet_socket  
+    jsr     @read_telnet_socket
     cmp     #$00
     beq     @exit
     cmp     #$01
@@ -245,7 +243,7 @@
 ;    sta     $bb80
 
     ldy     #$00
-@prepare_for_exec:    
+@prepare_for_exec:
     lda     buffer,y
     cmp     #$0A
     beq     @end_of_copy_exec
@@ -293,13 +291,13 @@
    bne    @check_format_error
    print  @str_i_o_error
    jmp    @restart_line
-@check_format_error:    
+@check_format_error:
     cmp    #ENOEXEC
     bne    @close_and_exit
     print  @str_enoexec
     jmp    @restart_line
 
-@close_and_exit:    
+@close_and_exit:
     jsr    @close_socket
     rts
 
@@ -313,13 +311,13 @@
     bcc     @no_ctrl
 @close_socket:
     ; Close socket
-    lda     #TELNET_SOCKET_ID 
+    lda     #TELNET_SOCKET_ID
     jsr     _ch395_close_socket_sn
     lda     #$00 ; Send exit value
     rts
 
     ; exit
-@no_ctrl:    
+@no_ctrl:
     lda     #TELNET_SOCKET_ID ; socket 0
     jsr     _ch395_get_recv_len_sn
     cmp     #$00
@@ -337,7 +335,6 @@
     sta     ptr1+1
 
     lda     #TELNET_SOCKET_ID ; socket 0
-    
     ldx     #>telnet_size_buffer
     ldy     #<telnet_size_buffer
 
@@ -362,16 +359,16 @@
     jsr     _ch395_write_send_buf_sn
 @waiting_for_prompt_output:
     lda     #TELNET_SOCKET_ID ; socket 0
-    jsr     _ch395_get_int_status_sn   
+    jsr     _ch395_get_int_status_sn
     and     #CH395_SINT_STAT_SEND_OK
     cmp     #CH395_SINT_STAT_SEND_OK
-    bne     @waiting_for_prompt_output    
+    bne     @waiting_for_prompt_output
     rts
 
-@remote_ip_info: 
+@remote_ip_info:
     .res 6
 @str_i_o_error:
-    .byte "I/O error",$0D,$0A,$00    
+    .byte "I/O error",$0D,$0A,$00
 @str_too_many_open_files:
     .byte "Too many open files",$0D,$0A,$00
 @str_oom:
@@ -391,15 +388,15 @@ str_no_networking:
 login_send:
     .res 9
 password_send:
-    .res 9    
+    .res 9
 
 str_login:
     .byte "Orix Login : ",0
 str_password:
     .byte "Password : ",0
-login: 
+login:
     .asciiz "networks"
-pwd: 
+pwd:
     .asciiz "tototiti"
 saveX:
     .res 1

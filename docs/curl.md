@@ -1,5 +1,7 @@
 # Curl
 
+## Usage
+
 curl myhost/index.htm -o my.txt
 
 ## Software restriction
