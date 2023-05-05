@@ -1,1 +1,6 @@
 # Dig
+
+## Usage 
+
+/# dig hostname
+
