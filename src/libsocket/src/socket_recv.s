@@ -49,6 +49,7 @@
     nop
     nop
     nop
+    nop
     dey
     bne     @wait
 

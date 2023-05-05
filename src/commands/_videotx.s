@@ -164,7 +164,6 @@
 ; AY ptr
 ; RES size buffer
 
-    
 
     lda     #<filenameToGet
     ldy     #>filenameToGet

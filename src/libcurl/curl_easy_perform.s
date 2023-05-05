@@ -218,7 +218,7 @@ curl_easy_perform_debug = 1
     ldy     #$00
     ldx     #$00
 @loop_content:
-    lda     (curl_lib_ptr2),y
+    lda     (curl_lib_ptr2),y           ; Parse "content-length: string"
     cmp     str_content_length,x
     beq     @found_content_length
     ldx     #$00
@@ -261,7 +261,7 @@ curl_easy_perform_debug = 1
     pla
     sta     (curl_lib_ptr1),y
     inc     curl_pos_length_file_str
-    BRK_KERNEL XWR0
+    BRK_KERNEL XWR0         ; Display the char
     ldy     curl_savey
     iny
     bne     @display_size_content_length

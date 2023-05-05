@@ -3,32 +3,27 @@ ICMP_HEAD_REPLY = 0
 ICMP_HEAD_CODE   =  0
 ICMP_HEAD_ID     =  512
 
-
 .proc _ping
 
     ping_main_argsv := userzp ; 2 bytes
     ping_main_argsc := userzp+2
-
-    ping_IcmpSeq := userzp+3
-
+    ping_IcmpSeq    := userzp+3
     ping_ptr1       := userzp+7 ; 2 bytes
+    ping_ip_byte    := userzp+11 ; 4 bytes
 
-    ping_ip_byte      := userzp+11 ; 4 bytes
+    XMAINARGS = $2C
+    XGETARGV  = $2E
 
     ;IcmpSeq
 
-    lda     #$00
+    lda     #$01
     sta     ping_IcmpSeq
 
-    XMAINARGS = $2C
-    XGETARGV = $2E
 
-    lda     #$00 ; return args with cut
-    BRK_KERNEL XMAINARGS
-    sta     ping_main_argsv
-    sty     ping_main_argsv+1
 
-    stx     ping_main_argsc
+    initmainargs ping_main_argsv, ping_main_argsc, 0
+
+
 
     jmp     @go
     cpx     #$01
@@ -56,6 +51,8 @@ ICMP_HEAD_ID     =  512
     sta     ping_ptr1
     sty     ping_ptr1+1
 
+
+
     jsr     convert_to_ip_string_to_binary
     cmp     #$00
 
@@ -67,72 +64,46 @@ ICMP_HEAD_ID     =  512
     lda     RES
     sta     ping_ip_byte+3
 
-    lda     ping_ip_byte
-    ldx     #$02
-    stx     DEFAFF
-    ldy     #$00
-    BRK_KERNEL XDECIM
-
-    print   #'.'
-    lda     ping_ip_byte+1
-    ldx     #$02
-    stx     DEFAFF
-    ldy     #$00
-    BRK_KERNEL XDECIM
-
-    print   #'.'
-    lda     ping_ip_byte+2
-    ldx     #$02
-    stx     DEFAFF
-    ldy     #$00
-    BRK_KERNEL XDECIM
-
-    print   #'.'
-    lda     ping_ip_byte+3
-    ldx     #$02
-    stx     DEFAFF
-    ldy     #$00
-    BRK_KERNEL XDECIM
     crlf
 
 @go:
-
     lda     #192
     sta     ping_ip_byte
-
     lda     #168
     sta     ping_ip_byte+1
-
     lda     #1
     sta     ping_ip_byte+2
+    lda     #81
+    sta     ping_ip_byte+3
 
-    lda     #77
-    sta     ping_ip_byte+2
+    print   @str_ping_header
+    jsr     @display_ip
+    print   #'('
+    jsr     @display_ip
+    print   #')'
+    print   #' '
 
+    print   @str_header_ping_end_tmp
+    crlf
+    lda     #1 ; Seq
+    jsr     @display_line_icmp
 
 @end:
 
-    ldx     #>ping_ip_byte
-    ldy     #>ping_ip_byte
-    lda     #3   ; Socket 3
-    jsr     _ch395_set_ip_addr_sn
-
-    lda     #3   ; Socket 3
-    ldx     #CH395_PROTO_TYPE_IP_RAW
-    jsr     _ch395_set_proto_type_sn
-
-    lda     #3
-    ldx     #$1 ; Proto
-    jsr     _ch395_set_ipraw_pro_sn
-
-
-    lda     #03
-    jsr     _ch395_close_socket_sn
+    lda     #$00
+    ldx     #AF_INET
+    ldy     #CH395_PROTO_TYPE_IP_RAW
+    jsr     socket
+    cmp     #INVALID_SOCKET
+    bne     @not_max_socket_reached
+    print   @str_max_socket_reached
+    rts
+@not_max_socket_reached:
+    sta     @current_socket
+    socket_connect_without_src_ip_and_port ping_ip_byte
 
 
-   ; Open socket
-    lda     #3 ; socket 0
-    jsr     _ch395_open_socket_sn
+
 
     ; Waiting status
 
@@ -141,6 +112,7 @@ ICMP_HEAD_ID     =  512
     stx     @save_x
     jsr     _ch395_get_cmd_status
     pha
+    crlf
     ldx     #$02
     ldy     #$00
     BRK_KERNEL XDECIM
@@ -183,9 +155,6 @@ ICMP_HEAD_ID     =  512
 
     rts
 
-
-
-
 @set_icmHeader:
     ;IcmpHeader head;
   ;UINT32 check_sum=0;
@@ -216,8 +185,40 @@ ICMP_HEAD_ID     =  512
 ;}
 
     rts
+@display_ip:
+    lda     ping_ip_byte
+    ldy     #$00
+    print_int ,2,2
+    print   #'.'
 
+    lda     ping_ip_byte+1
+    ldy     #$00
+    print_int , 2, 2
+    print   #'.'
 
+    lda     ping_ip_byte+2
+    ldy     #$00
+    print_int ,2, 2
+    print   #'.'
+
+    lda     ping_ip_byte+3
+    ldy     #$00
+    print_int ,2, 2
+    rts
+
+@display_line_icmp:
+    print @str_line_begin
+    jsr @display_ip
+    print #':'
+    print @str_icmp_req
+
+    lda     ping_IcmpSeq
+    ldy     #$00
+    print_int ,2, 2
+    crlf
+    rts
+@current_socket:
+    .byt 0
 @save_x:
     .res 1
 
@@ -228,6 +229,16 @@ ICMP_HEAD_ID     =  512
     .asciiz "Is not an ip"
 @str_ping:
     .asciiz "BB bytes from AAA.BBB.CCC.DDD icmp_seq=Z ttl=YY time=X.XX ms"
+@str_ping_header:
+    .asciiz "PING "
+@str_header_ping_end_tmp:
+    .asciiz "56(84) bytes of data"
+@str_line_begin:
+    .asciiz "64 bytes from "
+@str_icmp_req:
+    .asciiz " seq="
+@str_max_socket_reached:
+    .asciiz "Max socket reached"
 IcmpHeader:
     ; 0
     .byte ICMP_HEAD_REPLY ;

@@ -36,7 +36,7 @@ curl_debug_out=0
 
     XMAINARGS = $2C
     XGETARGV  = $2E
- 
+
     lda     #$00 ; return args with cut
 
  ;   initmainargs ptr_mainargs, value_address

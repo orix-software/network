@@ -1,7 +1,7 @@
 ; SOCKET sock = socket(AF_INET, SOCK_STREAM, 0);
 
 ; A = 0
-; Y SOCK_STREAM/SOCK_DGRAM
+; Y SOCK_STREAM/SOCK_DGRAM/CH395_PROTO_TYPE_IP_RAW
 ; X : AF_INET (erased and not used)
 
 SOCKET_DEBUG=1
@@ -18,7 +18,6 @@ SOCKET_DEBUG=1
     ldy     debug_save_Y
     ldx     debug_save_X
 .endif
-
 
     ldx     #$00
 @L1:
@@ -78,17 +77,15 @@ tmp_protocol:
     .res 1
 .endproc
 
-
 socket_state:
     .res NETWORK_MAX_SOCKET
-
 
 socket_protocol:
     .res NETWORK_MAX_SOCKET
 
 .ifdef SOCKET_DEBUG
 str_opening_socket:
-    .byte "[libsocket/socket.s] Opening socket ... ",$0A,$0D,$00
+    .byte "[libsocket/socket.s] Opening socket  ",$0A,$0D,$00
 str_socket_overflow:
     .byte "[libsocket/socket.s] id Socket overflow",$0A,$0D,$00
 str_allocating_socket_id:

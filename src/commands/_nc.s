@@ -1,22 +1,14 @@
 .proc _nc
     ;echo ‘<14>_sourcehost_ messagetext’ | nc -v -u -w 0 _syslog-host_ 514
 
-    nc_main_argsv := userzp ; 2 bytes
-    nc_main_argsc := userzp+2
-
-    nc_nb_ip      := userzp+3 ; 4 bytes
-
-    nc_ptr1       := userzp+7 ; 2 bytes
-
-    nc_ptr2       := userzp+9 ; 2 bytes
-
-
-
-    nc_ip_byte      := userzp+11 ; 4 bytes
-
+    nc_main_argsv     := userzp ; 2 bytes
+    nc_main_argsc     := userzp+2
+    nc_nb_ip          := userzp+3 ; 4 bytes
+    nc_ptr1           := userzp+7 ; 2 bytes
+    nc_ptr2           := userzp+9 ; 2 bytes
+    nc_ip_byte        := userzp+11 ; 4 bytes
     nc_dest_port_byte := userzp+15 ; 2 bytes
-
-    nc_length_arg := userzp+17 ; 4 bytes
+    nc_length_arg     := userzp+17 ; 4 bytes
 
     XMAINARGS = $2C
     XGETARGV = $2E

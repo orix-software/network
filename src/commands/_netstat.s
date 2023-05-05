@@ -45,7 +45,7 @@
     lda     #<established_str
     ldy     #>established_str
     BRK_KERNEL XWSTR0
-    
+
 
     ;lda     savey
     ;jsr     displays_socket_id
@@ -70,7 +70,7 @@
 
  ;   lda     #<established_str
     ;ldy     #>established_str
-    ;BRK_KERNEL XWSTR0   
+    ;BRK_KERNEL XWSTR0
 
 
 ;@proto_xxx:
@@ -80,10 +80,10 @@
 
     crlf
 
-@SYN_WAIT:    
+@SYN_WAIT:
 
 @next_socket:
-    
+
     ldy     savey
     iny
     cpy     #NETWORK_MAX_SOCKET
@@ -97,11 +97,11 @@
     jmp     @proto_xxx
 
 save:
-    .res 1   
+    .res 1
 savey:
-    .res 1     
+    .res 1
 current_socket:
-    .res 1    
+    .res 1
 displays_socket_id:
     ldy     #$00
     ldx     #$02
@@ -109,7 +109,7 @@ displays_socket_id:
     BRK_KERNEL XDECIM
     lda     #$20
     BRK_KERNEL XWR0
-    rts    
+    rts
 .endproc
 
 netstat_header:
@@ -118,9 +118,9 @@ netstat_header:
 established_str:
     .asciiz "ESTAB"
 str_closed_tcp:
-    .asciiz "CLSED"    
+    .asciiz "CLSED"
 
 proto_xxx:
     .byte "XXX ",0
 proto_tcp:
-    .byte "TCP ",0    
+    .byte "TCP ",0

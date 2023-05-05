@@ -11,9 +11,8 @@
 
 .proc gethostbyname
 
-    main_buffer_ptr := HRS1
-
-    gethostby_name_packet_to_resolv:= HRS3
+    main_buffer_ptr                 := HRS1
+    gethostby_name_packet_to_resolv := HRS3
 
     sta     RES
     sty     RES+1

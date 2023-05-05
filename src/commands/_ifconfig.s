@@ -113,8 +113,8 @@ saveX:
 ifconfig_header:
     .byte "eth0 HWADDR ",$00
 ifconfig_inet:
-    .byte "     INET ADDR: ",$00    
+    .byte "     INET ADDR: ",$00
 ifconfig_mask:
-    .byte "     INET MASK: ",$00        
+    .byte "     INET MASK: ",$00
 ifconfig_no_interface:
     .byte "No interfaces",$0D,$0A,$00

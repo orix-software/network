@@ -9,4 +9,4 @@ mac_address_str:
 ip_str:
     .res 21,0
 stack_ip_started_flag:
-    .res 1
+    .byte 0

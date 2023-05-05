@@ -2,6 +2,7 @@
 .include   "../dependencies/orix-sdk/macros/SDK_file.mac"
 .include   "../dependencies/orix-sdk/macros/SDK_print.mac"
 .include   "../dependencies/orix-sdk/macros/SDK_memory.mac"
+.include   "../dependencies/orix-sdk/macros/SDK_mainargs.mac"
 .include   "../dependencies/orix-sdk/macros/types.mac"
 
 
@@ -30,8 +31,6 @@ ptr3 := $84
 
 NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT = 255
 NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
-
-
 
 .org $c000
 
@@ -89,6 +88,7 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 .include "libsocket/src/socket_send.s"
 .include "libsocket/src/socket_recv.s"
 .include "libsocket/src/socket_connect.mac"
+.include "libsocket/src/socket_connect_without_src_ip_and_port.mac"
 .include "libsocket/src/socket_open_test.s"
 
 
@@ -125,6 +125,7 @@ str_no_networking:
 ;.include "functions/resolver.s"
 .include "functions/ipstring_to_integer.s"
 .include "functions/is_a_host.s"
+.include "functions/atoi32.s"
 
 .include "config.s"
 
@@ -271,7 +272,7 @@ commands_version:
 rom_signature:
 	.byte   "Network " ; Space must be present
 version:
-    .asciiz "v2022.4"
+    .asciiz "v2023.2"
 
 ; ----------------------------------------------------------------------------
 ; Copyrights address
