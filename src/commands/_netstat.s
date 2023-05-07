@@ -1,7 +1,6 @@
 .proc _netstat
-    lda     #<netstat_header
-    ldy     #>netstat_header
-    BRK_KERNEL XWSTR0
+    print   netstat_header
+
 
     ldy     #$00
 
@@ -16,35 +15,45 @@
     beq     @next_socket
     stx     save
     ; display id
+
     lda     savey
     ldy     #$00
-    ldx     #$02
-    stx     DEFAFF
-    BRK_KERNEL XDECIM
-
+    print_int  ,2, 2 ; an arg is skipped because the number is from register
 
     ldy     savey
     lda     socket_protocol,y
-    cmp     #CH395_PROTO_TYPE_TCP
-    bne     @proto_xxx
+    cmp     #SOCK_STREAM
+    beq     @proto_tcp
+    cmp     #SOCK_DGRAM
+    beq     @proto_udp
+    cmp     #SOCK_RAW
+    beq     @proto_icmp
 
-    lda     #<proto_tcp
-    ldy     #>proto_tcp
-    BRK_KERNEL XWSTR0
+    print   proto_unknown
+    jmp	    @established
 
-   ; jmp     @estab
+@proto_icmp:
+    print   proto_icmp
+    jmp	    @established
 
-@proto_xxx:
+@proto_udp:
+    print   proto_udp
+    jmp	    @established
 
-    lda     #<proto_xxx
-    ldy     #>proto_xxx
-    BRK_KERNEL XWSTR0
+@proto_tcp:
+    print   proto_tcp
 
-@estab:
+@established:
 
-    lda     #<established_str
-    ldy     #>established_str
-    BRK_KERNEL XWSTR0
+    print   established_str
+
+    print   #' '
+
+    lda     savey
+    ldx     #<ip_dest
+    ldy     #>ip_dest
+    jsr     _ch395_get_remot_ipp_sn
+    jsr     @display_ip
 
 
     ;lda     savey
@@ -73,11 +82,6 @@
     ;BRK_KERNEL XWSTR0
 
 
-;@proto_xxx:
-    ;lda     #<proto_xxx
-    ;ldy     #>proto_xxx
-    ;BRK_KERNEL XWSTR0
-
     crlf
 
 @SYN_WAIT:
@@ -94,7 +98,29 @@
 
 @tcp_closed:
     print str_closed_tcp
-    jmp     @proto_xxx
+    rts
+
+@display_ip:
+    lda     ip_dest
+    ldy     #$00
+    print_int ,2,2
+    print   #'.'
+
+    lda     ip_dest+1
+    ldy     #$00
+    print_int , 2, 2
+    print   #'.'
+
+    lda     ip_dest+2
+    ldy     #$00
+    print_int ,2, 2
+    print   #'.'
+
+    lda     ip_dest+3
+    ldy     #$00
+    print_int ,2, 2
+    rts
+
 
 save:
     .res 1
@@ -115,12 +141,18 @@ displays_socket_id:
 netstat_header:
     .byte "  PRO State LocalAddr ForeignAddr ",$0D,$0A,$00
 
+ip_dest:
+    .res 10
+
 established_str:
     .asciiz "ESTAB"
 str_closed_tcp:
     .asciiz "CLSED"
-
-proto_xxx:
-    .byte "XXX ",0
 proto_tcp:
-    .byte "TCP ",0
+    .byte " TCP ",0
+proto_icmp:
+    .byte " ICM ",0
+proto_udp:
+    .byte " UDP ",0
+proto_unknown:
+    .byte " UKN ",0

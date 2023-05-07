@@ -262,7 +262,7 @@
     stx     DEFAFF
 
     BRK_KERNEL XDECIM
-    BRK_KERNEL XCRLF
+    crlf
 .endif
 
 

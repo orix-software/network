@@ -16,3 +16,11 @@
     jsr     socket
     ; If A = INVALID_SOCKET, max socket reached else return socket id
     rts
+
+# Send
+
+    ; X socket
+    ; AY ptr
+    ; RES size buffer
+
+    jsr     socket_send

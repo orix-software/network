@@ -1,17 +1,18 @@
-;if(send(sock, buffer, strlen(buffer), 0) < 0)
-;{
-    ;perror("send()");
- ;   exit(errno);
-;}
+.proc socket_send
+
+; Input : 
 ; X socket
 ; AY ptr
 ; RES size buffer
 
+; Output
+; AX : length
+; Y : error tyoe
 
-.proc socket_send
-    stx     save_socket_id
+
     sta     ptr1
     sty     ptr1+1
+    stx     save_socket_id
 
     ldy     RES
     ldx     RES+1
@@ -30,6 +31,11 @@
     cmp     #CH395_SINT_STAT_SENBUF_FREE
     beq     @success
 
+    print   str_debug_socket_send
+    print   str_debug_socket_send_waiting_send_buffer
+
+    crlf
+
     ldx     save_x
     inx
     cpx     #$FF
@@ -44,4 +50,10 @@ save_x:
     .res 1
 save_socket_id:
     .res 1
+str_debug_socket_send:
+    .asciiz "[libsocket/socket_send.s] "
+str_debug_socket_send_waiting_send_buffer:
+    .asciiz "Waiting to have buffer send empty ..."
 .endproc
+
+

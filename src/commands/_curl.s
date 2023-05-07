@@ -204,8 +204,6 @@ curl_debug_out=0
     jsr     curl_easy_perform
     rts
 
-
-
 @write_file:
     ; [IN] AY contains the length to write
 ; [IN] PTR_READ_DEST must be set because it's the ptr_dest
@@ -245,7 +243,6 @@ curl_debug_out=0
 fp_curl:
     .res 2
 
-
 length_receveived:
     .res 2
 
@@ -255,9 +252,9 @@ main_buffer_ptr:
 str_cannot_open:
     .asciiz "Can not open :"
 
-
 str_ishost:
     .asciiz "Is host!"
+
 str_cannot_resolve:
     .byte "Can not resolv",$0A,$0D,$00
 .include "../libcurl/curl_print_object.s"

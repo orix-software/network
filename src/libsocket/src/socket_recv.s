@@ -1,10 +1,4 @@
 
-;if((n = recv(sock, buffer, sizeof buffer - 1, 0)) < 0)
-;{
-    ;perror("recv()");
-    ;exit(errno);
-;}
-
 
 ; X socket
 ; AY ptr
@@ -71,6 +65,12 @@
     cmp     #CH395_SINT_STAT_RECV
     beq     @read_buffer_here
 
+.ifdef SOCKET_DEBUG
+    print   str_debug_socket_recv
+    print   str_debug_socket_recv_waiting_buffer
+    crlf
+.endif
+
     jmp     @restart_read_interrupt_socket
 
 
@@ -91,6 +91,15 @@
     sta     length_receveived
     stx     length_receveived+1
 
+.ifdef SOCKET_DEBUG
+    print   str_debug_socket_recv
+    print   str_debug_socket_recv_received_buffer
+
+    lda     length_receveived
+    ldy     length_receveived+1
+    print_int ,2,2
+    crlf
+.endif
 
     ; Read buffer
 
@@ -103,14 +112,15 @@
     lda     length_receveived
     ldx     length_receveived+1
 
+    ldy     #EOK
     rts
 @exit_get:
 
-    ldx     #ETIMEDOUT
+    ldy     #ETIMEDOUT
     lda     #$00
 
-
     rts
+
 length_receveived:
     .res 2
 socket_test:
@@ -119,7 +129,16 @@ save_x:
     .res 1
 save_socket_id:
     .res 1
+
+str_debug_socket_recv:
+    .asciiz "[libsocket/socket_recv.s] "
+str_debug_socket_recv_waiting_buffer:
+    .asciiz "Waiting recv buffer ... "
+str_debug_socket_recv_received_buffer:
+    .asciiz "Received recv buffer bytes : "
 .endproc
+
+
 
 CH395_GINT_STAT_SOCKX:
     .byte   CH395_GINT_STAT_SOCK0
