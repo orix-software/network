@@ -93,6 +93,7 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 
 
 ; libnetdb
+.include "libnetdb/src/dns_resolv_host.s"
 .include "libnetdb/src/gethostbyname.s"
 .include "libnetdb/src/netdberror.s"
 

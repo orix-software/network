@@ -1,14 +1,13 @@
 .proc socket_send
 
-; Input : 
-; X socket
-; AY ptr
-; RES size buffer
+; Input :
+; - X  : id of thesocket
+; - AY : ptr of the buffer  (16 bits)
+; - RES : size of the buffer (16 bits)
 
 ; Output
 ; AX : length
 ; Y : error tyoe
-
 
     sta     ptr1
     sty     ptr1+1
@@ -18,7 +17,6 @@
     ldx     RES+1
     lda     save_socket_id ; socket 0
     jsr     _ch395_write_send_buf_sn
-
 
     ldx     #$00
 @waiting_for_output:

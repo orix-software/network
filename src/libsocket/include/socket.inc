@@ -4,7 +4,7 @@ SOCK_DGRAM  = CH395_PROTO_TYPE_UDP		; datagram (conn.less) socket
 SOCK_RAW    = CH395_PROTO_TYPE_IP_RAW
 
 INVALID_SOCKET = 255
-SOCKET_ERROR =  254
+SOCKET_ERROR   =  254
 
 ; https://www.cisco.com/c/en/us/td/docs/ios/sw_upgrades/interlink/r2_0/unpremsg/mucsock.html
 

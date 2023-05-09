@@ -8,7 +8,7 @@ Contains :
 * curl
 * netstat
 * dig
-*  ping
+* ping
 
 ## Resolver
 

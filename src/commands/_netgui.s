@@ -1,18 +1,16 @@
-NETGUI_POSITION_TWILIGHTE_SETUP=($bb80+7*40+1)
-NETGUI_POSITION_COMMAND_LINE=($bb80+4*40+1)
+NETGUI_POSITION_TWILIGHTE_SETUP = ($bb80+7*40+1)
+NETGUI_POSITION_COMMAND_LINE    = ($bb80+4*40+1)
 
 FROM_TWILIGHTE_SETUP = 0
 FROM_COMMAND_LINE    = 1
 
 .proc _netgui
-
     jsr     _clrscr_text
     jsr     _netgui_title
 
     lda     #FROM_COMMAND_LINE
     jsr     _netgui_config
     rts
-
 .endproc
 
 .proc       _netgui_title
@@ -116,9 +114,17 @@ display_infos:
 
     jsr     update_pos_gui
 
+    lda     #<str_dns_from_dhcp
+    ldy     #>str_dns_from_dhcp
+    jsr     printToFirmDisplay
+
+    jsr     update_pos_gui
+
     lda     #<str_dns_server
     ldy     #>str_dns_server
     jsr     printToFirmDisplay
+
+
 
     lda     #<dns1
     ldx     #>dns1
@@ -293,9 +299,10 @@ no_inc:
 
 check_box:
     .asciiz "Yes"
-
 str_dhcp:
     .asciiz "DHCP        :"
+str_dns_from_dhcp:
+    .asciiz "Dns From DHCP :"
 str_IP:
     .asciiz "IP          :"
 str_dns_server:
