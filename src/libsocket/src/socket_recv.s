@@ -54,7 +54,7 @@
     nop
     nop
     nop
-
+    nop
     dey
     bne     @wait
 
@@ -68,11 +68,10 @@
     rts
 
 @read_buffer:
+    lda     save_socket_id                  ; Set socket
+    jsr     _ch395_get_int_status_sn        ; Get global IRQ
 
-    lda     save_socket_id ; socket 0
-    jsr     _ch395_get_int_status_sn
-
-    and     #CH395_SINT_STAT_RECV
+    and     #CH395_SINT_STAT_RECV           ; Do we received something ?
     cmp     #CH395_SINT_STAT_RECV
     beq     @read_buffer_here
 
@@ -83,8 +82,6 @@
 .endif
 
     jmp     @restart_read_interrupt_socket
-
-
 
 @read_buffer_here:
 
@@ -125,8 +122,8 @@
 
     ldy     #EOK
     rts
-@exit_get:
 
+@exit_get:
     ldy     #ETIMEDOUT
     lda     #$00
 
