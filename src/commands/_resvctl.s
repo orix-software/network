@@ -30,6 +30,7 @@ print_usage:
     print   usage
     crlf
     rts
+
 check_options:
     ; get first arg ?
     ldx     #$01 ; get arg 2 ; Get the third param

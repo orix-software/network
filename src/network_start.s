@@ -15,6 +15,7 @@
     ; We try to find the ch395 256 times because sometimes data_port is sending buffer data
     ldx     #$00
     ldy     #$00
+
 @try_to_find_ch395:
     jsr     _ch395_check_exist
     cmp     #$AA
@@ -72,10 +73,7 @@
     jsr     _ch395_reset_all
     rts
 
-
 @check_cable:
-
-
     lda     #<str_ok
     ldy     #>str_ok
     BRK_KERNEL XWSTR0
@@ -83,7 +81,7 @@
     lda     #$01
     sta     stack_ip_started_flag
 
-    BRK_KERNEL XCRLF
+    crlf
 
 ; Checking cable. X and Y are used to add tempo, because after stack is initialized, register for checking cable is not updated instantly, that is why, it needs to be checked with some counters
 
@@ -91,8 +89,10 @@
     ldy     #>str_checking_cable
     BRK_KERNEL XWSTR0
     ldy     #NETWORK_NUMBER_OF_TRY_FOR_CABLE
+
 @restart_check_cable:
     ldx     #NETWORK_NUMBER_OF_TRY_FOR_CABLE
+
 @check_cable_disconnected:
     dex
     beq     @dec_y_temp
@@ -104,7 +104,7 @@
     ldy     #>str_ok
     BRK_KERNEL XWSTR0
 
-    BRK_KERNEL XCRLF
+    crlf
 
     ; Checking if we have an ipadress already
 

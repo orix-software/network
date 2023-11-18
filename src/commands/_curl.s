@@ -33,13 +33,12 @@ curl_debug_out=0
 @start:
     ; get arg
 
-
     XMAINARGS = $2C
     XGETARGV  = $2E
 
     lda     #$00 ; return args with cut
 
- ;   initmainargs ptr_mainargs, value_address
+ ;   FIXME initmainargs ptr_mainargs, value_address
 
     BRK_KERNEL XMAINARGS
     sta     curl_main_argsv
@@ -55,12 +54,14 @@ curl_debug_out=0
     print usage_str
     crlf
     rts
+
 @exit:
     rts
 
 @exit_oom:
     print @str_oom
     rts
+
 @str_oom:
     .asciiz "OOM"
 
@@ -78,6 +79,7 @@ curl_debug_out=0
 
     jsr     curl_init_object
 
+; Fixme arg
     ldx     #$02 ; (get second arg) looking if -o is set
     lda     curl_main_argsv
     ldy     curl_main_argsv+1
@@ -95,7 +97,7 @@ curl_debug_out=0
     bne     @not_dash_o_param
 
     ; Get other arg
-
+    ; Fixme arg
     ldx     #$03 ; looking if -o is set
     lda     curl_main_argsv
     ldy     curl_main_argsv+1
@@ -141,7 +143,7 @@ curl_debug_out=0
 
     ; Free command line arg
     mfree (curl_main_argsv)
-
+    ; FIXME Orix sdk
     ldx     #$01 ; get arg 2 the url
     lda     curl_main_argsv
     ldy     curl_main_argsv+1
@@ -164,6 +166,7 @@ curl_debug_out=0
     adc     curl_struct_ptr
     bcc     @skip_inc
     inc     curl_ptr1+1
+
 @skip_inc:
     ldy     curl_ptr1+1
     ; A and Y are set to hostname ptr of curl struct
@@ -235,10 +238,9 @@ curl_debug_out=0
     ldx     fp_curl  ; Only One byte
     lda     length_receveived
     ldy     length_receveived+1
-
+    ; FIXME SDK
     BRK_KERNEL XFWRITE
     rts
-
 
 fp_curl:
     .res 2
@@ -257,6 +259,7 @@ str_ishost:
 
 str_cannot_resolve:
     .byte "Can not resolv",$0A,$0D,$00
+
 .include "../libcurl/curl_print_object.s"
 .include "../libcurl/curl_parse_url.s"
 .include "../libcurl/curl_init_object.s"
@@ -264,7 +267,7 @@ str_cannot_resolve:
 .include "../libcurl/curl_easy_setopt.s"
 
 usage_str:
-.asciiz "curl url -o outputfile"
+    .asciiz "curl url -o outputfile"
 
 
 .endproc

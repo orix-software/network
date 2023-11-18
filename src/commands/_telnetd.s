@@ -301,14 +301,11 @@
     jsr    @close_socket
     rts
 
-
-
-
-
 @read_telnet_socket:
     BRK_KERNEL XRD0
     asl     KBDCTC
     bcc     @no_ctrl
+
 @close_socket:
     ; Close socket
     lda     #TELNET_SOCKET_ID
@@ -343,12 +340,7 @@
     lda     #$01 ; Normal execution
     rts
 
-
-
-
-
 @displays_prompt:
-
     lda     #TELNET_SOCKET_ID ; socket 0
     ldx     #>prompt
     stx     ptr1+1
@@ -357,6 +349,7 @@
     ldy     #<2
     ldx     #>2
     jsr     _ch395_write_send_buf_sn
+
 @waiting_for_prompt_output:
     lda     #TELNET_SOCKET_ID ; socket 0
     jsr     _ch395_get_int_status_sn
@@ -367,18 +360,25 @@
 
 @remote_ip_info:
     .res 6
+
 @str_i_o_error:
     .byte "I/O error",$0D,$0A,$00
+
 @str_too_many_open_files:
     .byte "Too many open files",$0D,$0A,$00
+
 @str_oom:
     .byte "OOM",$0D,$0A,$00
+
 @str_enoexec:
     .byte "enoexec",$0D,$0A,$00
+
 str_authorization_failed:
     .byte "Authorization failed",$0A,$0D,00
+
 str_connexion_from:
     .byte "Connection established from ",$00
+
 str_waiting_for_client:
     .byte "Waiting for client ...",$0D,$0A,$00
 
@@ -387,27 +387,37 @@ str_no_networking:
 
 login_send:
     .res 9
+
 password_send:
     .res 9
 
 str_login:
     .byte "Orix Login : ",0
+
 str_password:
     .byte "Password : ",0
+
 login:
     .asciiz "networks"
+
 pwd:
     .asciiz "tototiti"
+
 saveX:
     .res 1
+
 buffer:
     .res    telnet_size_buffer
+
 length_receveived:
     .res 2
+
 prompt:
     .byte "/#",0
+
 auth_disabled:
     .byte 1
+
 current_socket:
     .res 1
     rts

@@ -1,8 +1,10 @@
-.include   "../dependencies/orix-sdk/macros/SDK_conio.mac"
-.include   "../dependencies/orix-sdk/macros/SDK_file.mac"
-.include   "../dependencies/orix-sdk/macros/SDK_print.mac"
-.include   "../dependencies/orix-sdk/macros/SDK_memory.mac"
-.include   "../dependencies/orix-sdk/macros/SDK_mainargs.mac"
+
+.include   "../dependencies/orix-sdk/macros/SDK.mac"
+; .include   "../dependencies/orix-sdk/macros/SDK_conio.mac"
+; .include   "../dependencies/orix-sdk/macros/SDK_file.mac"
+; .include   "../dependencies/orix-sdk/macros/SDK_print.mac"
+; .include   "../dependencies/orix-sdk/macros/SDK_memory.mac"
+; .include   "../dependencies/orix-sdk/macros/SDK_mainargs.mac"
 .include   "../dependencies/orix-sdk/macros/types.mac"
 
 
@@ -170,14 +172,12 @@ __modify:
 .endproc
 
 
-
-
-
-
 conntrack_ip:
     .res 4*NETWORK_MAX_SOCKET
+
 conntrack_dest_port:
     .res NETWORK_MAX_SOCKET
+
 conntrack_src_port:
     .res NETWORK_MAX_SOCKET
 
@@ -187,23 +187,34 @@ socket_proto:
 
 str_socket_busy:
     .byte $0D,$0A,"Socket busy",$0D,$0A,$00
+
 str_socket_use:
     .byte $0D,$0A,"Socket still used",$0D,$0A,0
+
 str_starting_network:
     .byte $0D,$0A,"Starting network ",0
+
+str_space_20:
+    .byte "         ",0
+
 str_starting_dhcp:
     .byte "Starting DHCP",0
+
 str_checking_cable:
     .byte "Checking cable",0
+
 str_chip_network_not_found:
     .byte "Network chip not found ...",$0D,$0A,0
+
 str_cable_disconnected:
     .byte $0D,$0A,"Error : Cable disconnected ...",$0D,$0A,0
+
 str_impossible_to_start_stack:
     .byte "Error : Impossible to start stack ...",$0D,$0A,0
 
 str_ok:
    .byte $82,"[OK]",$0D,0
+
 str_nok:
    .byte $81,"[FAILED]",$0D,0
 
@@ -212,6 +223,7 @@ str_busy:
 
 command0_str:
     .asciiz "netstat"
+
 command1_str:
     .asciiz "curl"
 command2_str:
@@ -272,8 +284,9 @@ commands_version:
 
 rom_signature:
 	.byte   "Network " ; Space must be present
+
 version:
-    .asciiz "v2023.2"
+    .asciiz "v2023.4"
 
 ; ----------------------------------------------------------------------------
 ; Copyrights address

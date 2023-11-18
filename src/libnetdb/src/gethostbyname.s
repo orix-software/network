@@ -35,6 +35,7 @@
 
 @restart_parse:
     ldy     #$00
+
 @parse_host:
     lda     (RES),y
     beq     @out_first
@@ -66,6 +67,7 @@
     adc     RES
     bcc     @do_not_inc
     inc     RES+1
+
 @do_not_inc:
     sta     RES
 
@@ -74,6 +76,7 @@
     adc     RESB
     bcc     @do_not_inc_RESB
     inc     RESB+1
+
 @do_not_inc_RESB:
     sta     RESB
 
@@ -82,7 +85,6 @@
 
 
 @out_first:
-
 
     ; store last length
     tya         ; Store length
@@ -237,6 +239,7 @@
 .ifdef debug_gethostbyname
     print   @error_send
 .endif
+
     jmp     @close_socket
 
 
@@ -364,9 +367,6 @@
 
 
 @exit_host_query:
-
-
-
     ldy     #$03
     lda     (main_buffer_ptr),y
 
@@ -408,58 +408,76 @@
 
 
 @exit_get:
-
     rts
+
 @nx_domain_error:
     lda     #$00
     rts
+
 str_timeout:
     .byte "[libnetdb/gethostbyname.s] socket timeout ... ",$0D,$0A,$00
+
 str_debug_gethostbyname:
     .asciiz "[libnet/gethostbyname.s] "
+
 str_debug_gethostbyname_number_of_answer:
     .asciiz "Number of answers :"
+
 .ifdef debug_gethostbyname
+
 @number_bytes_received:
     .res 2
+
 @str_number_of_bytes_received:
     .byte "Number of bytes received",$0A,$0D,0
+
 @error_send:
     .byte "Send error to socket",$0A,$0D,0
+
 @str_error:
     .byte "Error",$0A,$0D,0
+
 @socket_already_connected_error:
     .byte "Socket Already connected",$0A,$0D,0
+
 @socket_busy_error:
     .byte "Socket Busy",$0A,$0D,0
+
 @connection_refused_error:
     .byte "Connection refused",$0A,$0D,0
+
 @socket_not_connected_error:
     .byte "Socket closed",$0A,$0D,0
 
 @str_bytes_from_CH395:
     .byte $0D,$0A,"Number of bytes from ch395 in buffer : ",0
+
 @str_reading_bytes:
     .byte $0D,$0A,"Reading bytes :",0
+
 @str_get_int_status_sn_end_download:
     .byte $0D,$0A,"End download INT socket status :",0
+
 str_int_status_sn_after_write:
     .byte $0D,$0A,"Int status sn after write:",0
+
 str_int_status_sn_global:
     .byte $0D,$0A,"Int status sn Global :",0
+
 str_int_status_sn_after_tcp_connect:
     .byte $0D,$0A,"Int status sn after tcp connect:",0
+
 str_writing:
     .byte $0D,$0A,"Writing byte : ",0
+
 str_waiting_for_tcp_disconnect:
     .byte "Waiting for TCP disconnection with code : ",0
+
 str_cannot_connect_to_tcp_socket:
     .byte "Can not connect to tcp (socket)",0
 
-
-
-
 .endif
+
 current_socket:
     .res 1
 
@@ -488,8 +506,6 @@ query:
     .byte $00    ;- zero byte to end the QNAME
     .byte $00,$01 ;- QTYPE
     .byte $00,$01 ;- QCLASS
-
-
 
 header2:
     ;.byte $AA,$AA ;- ID
@@ -577,10 +593,9 @@ length_receveived:
 
 status_socket:
     .res 1
+
 save_x:
     .res 1
-
-
 
     rts
 .endproc

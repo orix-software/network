@@ -55,8 +55,8 @@
     sta     nc_ptr1
     sty     nc_ptr1+1
 
-
     ldy     #$00
+
 @loop_arg_message:
     lda     (nc_ptr1),y
     cmp     @arg_message,y
@@ -136,25 +136,30 @@
 
     jsr     send
     rts
+
 @error:
     print @str_error_arg
     crlf
     rts
+
 @is_not_and_ip:
     rts
+
 @arg_udp:
     .asciiz "-u"
+
 @arg_message:
     .asciiz "-s"
+
 @missing_all:
     jsr     @error
     rts
 
 @str_error_arg:
     .asciiz "Error arg missing -u"
+
 send:
 main_buffer_ptr:= HRS1
-
     malloc 4096,main_buffer_ptr,str_oom
     sta     RES
     stx     RES+1
@@ -171,10 +176,10 @@ main_buffer_ptr:= HRS1
     rts
 
 @start:
-
     ; init buffer
     ldy     #$00
     lda     #$00
+
 @L300:
     sta     (RES),y
     iny
@@ -259,9 +264,9 @@ main_buffer_ptr:= HRS1
 .ifdef debug_nc
     print   @error_send
 .endif
+
 @success_send:
     jmp     @close_socket
-
 
 current_socket:
     .res 1

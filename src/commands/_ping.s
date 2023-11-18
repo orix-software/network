@@ -381,8 +381,6 @@ ICMP_DATA_BYTES	= 32
   ;memset(SEND_BUF,0,sizeof(SEND_BUF));
   ;memcpy(SEND_BUF,&head,sizeof(head));
 
-
-
 @display_ip:
     lda     ping_ip_byte
     ldy     #$00
@@ -423,22 +421,31 @@ ICMP_DATA_BYTES	= 32
 
 @str_destination_address_require:
     .asciiz "ping: usage error: Destination address require"
+
 @str_is_not_and_ip:
     .asciiz "Is not an ip"
+
 @str_ping:
     .asciiz "BB bytes from AAA.BBB.CCC.DDD icmp_seq=Z ttl=YY time=X.XX ms"
+
 @str_ping_header:
     .asciiz "PING "
+
 @str_header_ping_end_tmp:
     .asciiz "56(84) bytes of data"
+
 @str_line_begin:
     .asciiz "64 bytes from "
+
 @str_icmp_req:
     .asciiz " seq="
+
 @str_max_socket_reached:
     .asciiz "Max socket reached"
+
 @str_ping_connexion_refused:
     .byte "Socket connection refused",$0D,$0A,0
+
 IcmpHeader:
     ; 0
     .byte ICMP_HEAD_REPLY ;

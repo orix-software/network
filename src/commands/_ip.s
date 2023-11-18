@@ -27,7 +27,8 @@
     sty     ip_main_ptr1+1
 
     ; get param check @arg_route
-    ldy     #$0
+    ldy     #$00
+
 @loop_arg_route:
     lda     (ip_main_ptr1),y
     cmp     @arg_route,y
@@ -37,8 +38,10 @@
     bne     @loop_arg_route
 
     rts
+
 @error:
     rts
+
 @arg_route:
     .asciiz "route"
 .endproc

@@ -28,8 +28,10 @@ FROM_COMMAND_LINE    = 1
     cpx     #40
     bne     @L1
     rts
+
 str_line:
     .byte $14,"+-------------------------------------+"
+
 str_title:
     .byte $14,"|               NETCNF                |"
 

@@ -124,10 +124,13 @@
 
 save:
     .res 1
+
 savey:
     .res 1
+
 current_socket:
     .res 1
+
 displays_socket_id:
     ldy     #$00
     ldx     #$02
@@ -146,13 +149,18 @@ ip_dest:
 
 established_str:
     .asciiz "ESTAB"
+
 str_closed_tcp:
     .asciiz "CLSED"
+
 proto_tcp:
     .byte " TCP ",0
+
 proto_icmp:
     .byte " ICM ",0
+
 proto_udp:
     .byte " UDP ",0
+
 proto_unknown:
     .byte " UKN ",0

@@ -3,17 +3,17 @@
     lda     stack_ip_started_flag
     beq     @no_interfaces
 
+    ; FIXME
     lda     #<ifconfig_header
     ldy     #>ifconfig_header
     BRK_KERNEL XWSTR0
-
 
     lda     #<mac_address_str
     ldx     #>mac_address_str
     jsr     _ch395_get_mac_adress
 
-
     ldx     #$00
+
 @L2:
     lda     mac_address_str,x
     BRK_KERNEL XHEXA
@@ -32,6 +32,8 @@
     bne     @L2
 
 @out2:
+    ; FIXME
+
     BRK_KERNEL XCRLF
 
     lda     #<ifconfig_inet
@@ -39,12 +41,12 @@
     BRK_KERNEL XWSTR0
 
 
-
     lda     #<ip_str
     ldx     #>ip_str
     jsr     _ch395_get_ip_inf
 
     ldx     #$00
+
 @L1:
     stx     saveX
 
@@ -65,17 +67,18 @@
     plp
 
     bne     @L1
-@out:
 
+@out:
     BRK_KERNEL XCRLF
 
-
+; FOXME
     lda     #<ifconfig_mask
     ldy     #>ifconfig_mask
     BRK_KERNEL XWSTR0
 
 
     ldx     #$08
+
 @L3:
     stx     saveX
 
@@ -96,25 +99,28 @@
     plp
 
     bne     @L3
+
 @out3:
-
     crlf
-
-
     rts
+
 @no_interfaces:
     print   ifconfig_no_interface
 
     rts
+
 saveX:
     .res 1
 .endproc
 
 ifconfig_header:
     .byte "eth0 HWADDR ",$00
+
 ifconfig_inet:
     .byte "     INET ADDR: ",$00
+
 ifconfig_mask:
     .byte "     INET MASK: ",$00
+
 ifconfig_no_interface:
     .byte "No interfaces",$0D,$0A,$00
