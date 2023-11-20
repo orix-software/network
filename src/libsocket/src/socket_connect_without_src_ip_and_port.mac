@@ -1,4 +1,3 @@
-
 .macro socket_connect_without_src_ip_and_port ip_dest
     pha ; Save socket id
     ldy     #<ip_dest
@@ -8,4 +7,3 @@
     pla
     jsr     socket_open_test
 .endmacro
-

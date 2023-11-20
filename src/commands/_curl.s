@@ -23,9 +23,9 @@ curl_debug_out=0
     lda     stack_ip_started_flag
     bne     @start
 
-    lda     #<str_no_networking
-    ldy     #>str_no_networking
-    BRK_KERNEL XWSTR0
+    print   str_no_networking
+
+
     lda     #$01
     ldy     #$00
     rts
@@ -40,15 +40,10 @@ curl_debug_out=0
 
  ;   FIXME initmainargs ptr_mainargs, value_address
 
-    BRK_KERNEL XMAINARGS
-    sta     curl_main_argsv
-    sty     curl_main_argsv+1
-
-    stx     curl_main_argsc
+    initmainargs curl_main_argsv, curl_main_argsc, 0
 
     cpx     #$01
     bne     @ip_provided
-
 
 @usage:
     print usage_str
@@ -59,7 +54,7 @@ curl_debug_out=0
     rts
 
 @exit_oom:
-    print @str_oom
+    print     @str_oom
     rts
 
 @str_oom:
@@ -80,10 +75,9 @@ curl_debug_out=0
     jsr     curl_init_object
 
 ; Fixme arg
-    ldx     #$02 ; (get second arg) looking if -o is set
-    lda     curl_main_argsv
-    ldy     curl_main_argsv+1
-    BRK_KERNEL XGETARGV
+
+    getmainarg #2, (curl_main_argsv)
+
     sta     curl_current_ptr_arg
     sty     curl_current_ptr_arg+1
 
@@ -98,10 +92,7 @@ curl_debug_out=0
 
     ; Get other arg
     ; Fixme arg
-    ldx     #$03 ; looking if -o is set
-    lda     curl_main_argsv
-    ldy     curl_main_argsv+1
-    BRK_KERNEL XGETARGV
+    getmainarg #3, (curl_main_argsv)
     sta     curl_current_ptr_arg
     sty     curl_current_ptr_arg+1
 
@@ -143,11 +134,8 @@ curl_debug_out=0
 
     ; Free command line arg
     mfree (curl_main_argsv)
-    ; FIXME Orix sdk
-    ldx     #$01 ; get arg 2 the url
-    lda     curl_main_argsv
-    ldy     curl_main_argsv+1
-    BRK_KERNEL XGETARGV
+
+    getmainarg #1, (curl_main_argsv)
     sta     curl_current_ptr_arg
     sty     curl_current_ptr_arg+1
 
@@ -221,13 +209,10 @@ curl_debug_out=0
     BRK_KERNEL XDECIM
 .endif
 
-;    print   str_writing
-
     lda     main_buffer_ptr
     sta     ptr1
     lda     main_buffer_ptr+1
     sta     ptr1+1
-
 
     lda     main_buffer_ptr
     sta     PTR_READ_DEST
@@ -268,6 +253,5 @@ str_cannot_resolve:
 
 usage_str:
     .asciiz "curl url -o outputfile"
-
 
 .endproc

@@ -14,28 +14,16 @@
     XGETARGV = $2E
 
 
-    lda     #$00 ; return args with cut
-    BRK_KERNEL XMAINARGS
-    sta     nc_main_argsv
-    sty     nc_main_argsv+1
+    initmainargs nc_main_argsv, nc_main_argsc, 0
 
-    stx     nc_main_argsc
-
-   ; cpx     #$03
-    ;bne     @missing_all
-
-    ldx     #$01 ; get arg 2 ; Get the third param
-    lda     nc_main_argsv
-    ldy     nc_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
+    getmainarg #1, (nc_main_argsv)
 
     sta     nc_ptr1
     sty     nc_ptr1+1
 
     ; get param check @arg_udp
     ldy     #$0
+
 @loop_arg_udp:
     lda     (nc_ptr1),y
     cmp     @arg_udp,y
@@ -45,13 +33,7 @@
     bne     @loop_arg_udp
 
     ; Check -s flag
-    ldx     #$04 ; get arg 2 ; Get the third param
-    lda     nc_main_argsv
-    ldy     nc_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
-
+    getmainarg #4, (nc_main_argsv)
     sta     nc_ptr1
     sty     nc_ptr1+1
 
@@ -67,13 +49,7 @@
 
     ; get the arg now
 
-    ldx     #$05 ; get arg 2 ; Get the third param
-    lda     nc_main_argsv
-    ldy     nc_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
-
+    getmainarg #5, (nc_main_argsv)
     sta     nc_ptr2
     sty     nc_ptr2+1
 
@@ -91,14 +67,7 @@
     bne     @L1
 
 @out:
-
-    ldx     #$02 ; get host
-    lda     nc_main_argsv
-    ldy     nc_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
-
+    getmainarg #2, (nc_main_argsv)
     sta     nc_ptr1
     sty     nc_ptr1+1
 
@@ -159,7 +128,8 @@
     .asciiz "Error arg missing -u"
 
 send:
-main_buffer_ptr:= HRS1
+
+    main_buffer_ptr:= HRS1
     malloc 4096,main_buffer_ptr,str_oom
     sta     RES
     stx     RES+1
@@ -228,7 +198,6 @@ main_buffer_ptr:= HRS1
 
 @is_busy:
     cmp     #ENOTCONN
-
     jmp     @close_socket
 
 @close_socket:

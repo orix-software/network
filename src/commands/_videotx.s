@@ -1,19 +1,10 @@
-
 .proc _videotx
-
-
-    videotex_main_argsv := userzp ; 2 bytes
-    videotex_main_argsc := userzp+2
-
-    videotex_ip_dest      := userzp+3 ; 4 bytes
-
-    videotex_ptr1       := userzp+7 ; 2 bytes
-
-    videotex_ip_byte      := userzp+11 ; 4 bytes
-
+    videotex_main_argsv     := userzp ; 2 bytes
+    videotex_main_argsc     := userzp+2
+    videotex_ip_dest        := userzp+3 ; 4 bytes
+    videotex_ptr1           := userzp+7 ; 2 bytes
+    videotex_ip_byte        := userzp+11 ; 4 bytes
     videotex_dest_port_byte := userzp+15 ; 4 bytes
-
-
 
     lda     #$00
     ldx     #AF_INET
@@ -28,16 +19,10 @@
 @continue:
     sta     current_socket
 
-
     XMAINARGS = $2C
-    XGETARGV = $2E
+    XGETARGV  = $2E
 
-    lda     #$00 ; return args with cut
-    BRK_KERNEL XMAINARGS
-    sta     videotex_main_argsv
-    sty     videotex_main_argsv+1
-
-    stx     videotex_main_argsc
+    initmainargs videotex_main_argsv, videotex_main_argsc, 0
 
     print   @str_videotex
     jmp     @ip_provided
@@ -48,10 +33,11 @@
     print   str_missing_ip
 
     rts
+
 @str_videotex:
     .byte "Browser connecting to : ",$0a,$0d,$00
-@ip_provided:
 
+@ip_provided:
     lda     #63
     sta     $b7f8
     sta     $b7f9
@@ -111,8 +97,6 @@
     stx     DEFAFF
     BRK_KERNEL XDECIM
 
-
-
     lda     current_socket
 
     ; A contains the id of the socket
@@ -125,6 +109,7 @@
     crlf
     jmp     @close_socket
     rts
+
 @check_connect:
     pha
     print #'F'
@@ -132,9 +117,6 @@
 
     cmp     #EISCONN
     bne     @is_busy
-
-
-
     jmp     @close_socket
 
 @is_busy:
@@ -164,10 +146,9 @@
 ; AY ptr
 ; RES size buffer
 
+    print   filenameToGet
 
-    lda     #<filenameToGet
-    ldy     #>filenameToGet
-    BRK_KERNEL XWSTR0
+
 
     lda     #<filenameToGet
     ldy     #>filenameToGet
@@ -207,11 +188,13 @@ count_length:
     sta     videotex_ptr1
     sty     videotex_ptr1+1
     ldy     #$00
+
 @L200:
     lda     (videotex_ptr1),y
     beq     @out
     iny
     bne     @L200
+
 @out:
     ; Y is the length
     rts

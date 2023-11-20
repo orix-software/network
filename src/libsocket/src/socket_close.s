@@ -6,7 +6,6 @@ SOCKET_CLOSE_DEBUG=1
     lda     #$00
     sta     socket_state,x
 
-
 .ifdef SOCKET_CLOSE_DEBUG
     ; save socket id
     txa
@@ -44,11 +43,15 @@ SOCKET_CLOSE_DEBUG=1
 .endproc
 
 .ifdef SOCKET_CLOSE_DEBUG
+
 str_closing_socket:
     .byte "[libsocket/socket_close.s] Closing socket ... ",$00
+
 str_closing_socket_cmd:
     .byte "[libsocket/socket_close.s] Command status : ",$00
+
 str_closing_socket_status:
     .byte "[libsocket/socket_close.s] Socket status : ",$00
+
 .endif
 

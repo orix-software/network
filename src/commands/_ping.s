@@ -62,13 +62,7 @@ ICMP_DATA_BYTES	= 32
     rts
 
 @continue:
-
-    ldx     #$01 ; get arg 2 ; Get the third param
-    lda     ping_main_argsv
-    ldy     ping_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
+    getmainarg #1, (ping_main_argsv)
     sta     ping_ptr1
     sty     ping_ptr1+1
 
@@ -86,6 +80,7 @@ ICMP_DATA_BYTES	= 32
     crlf
 
 @go:
+    ; Set ip
     lda     #192
     sta     ping_ip_byte
     lda     #168
@@ -106,12 +101,13 @@ ICMP_DATA_BYTES	= 32
 
 @end:
     lda     #$00
-    ldx     #AF_INET
-    ldy     #CH395_PROTO_TYPE_IP_RAW
-    jsr     socket
+
+    SOCKET AF_INET, SOCK_RAW, 0
+
     cmp     #INVALID_SOCKET
     bne     @not_max_socket_reached
     print   @str_max_socket_reached
+    crlf
     rts
 
 @not_max_socket_reached:
@@ -136,7 +132,6 @@ ICMP_DATA_BYTES	= 32
     sta     data_icmp_ptr
     sty     data_icmp_ptr+1
 
-
     crlf
 
     ; Init
@@ -151,7 +146,6 @@ ICMP_DATA_BYTES	= 32
     sta     check_sum+3
 
     jsr     @display_line_icmp
-
 
     ;IcmpCont++;
     inc     ping_IcmpCont
@@ -413,8 +407,10 @@ ICMP_DATA_BYTES	= 32
     print_int ,2, 2
     crlf
     rts
+
 @current_socket:
     .byt 0
+
 @save_x:
     .res 1
 

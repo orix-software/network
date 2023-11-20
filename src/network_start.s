@@ -1,13 +1,9 @@
 
 .proc network_start
     jsr     init_bank
-    lda     #<str_starting_network
-    ldy     #>str_starting_network
-    BRK_KERNEL XWSTR0
+    print   str_starting_network
 
-    lda     #<version
-    ldy     #>version
-    BRK_KERNEL XWSTR0
+    print   version
 
     lda     #' '
     BRK_KERNEL XWR0
@@ -39,13 +35,13 @@
 
 @start_init:
     ldx     #NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT
+
 @loop:
     jsr     _ch395_get_cmd_status
     cmp     #$00
     beq     @check_cable
 
 @next_check:
-
     dex
     bne     @loop
 
@@ -57,9 +53,9 @@
     lda     #$00
     sta     stack_ip_started_flag
 
-    lda     #<str_impossible_to_start_stack
-    ldy     #>str_impossible_to_start_stack
-    BRK_KERNEL XWSTR0
+
+    print   str_impossible_to_start_stack
+
 
     jsr     _ch395_reset_all ; Reset the chip, in that case, if chip is in unstable state, we can restart again network
 
@@ -67,16 +63,12 @@
     rts
 
 @ch395_not_found:
-    lda     #<str_chip_network_not_found
-    ldy     #>str_chip_network_not_found
-    BRK_KERNEL XWSTR0
+    print   str_chip_network_not_found
     jsr     _ch395_reset_all
     rts
 
 @check_cable:
-    lda     #<str_ok
-    ldy     #>str_ok
-    BRK_KERNEL XWSTR0
+    print   str_ok
 
     lda     #$01
     sta     stack_ip_started_flag
@@ -85,9 +77,8 @@
 
 ; Checking cable. X and Y are used to add tempo, because after stack is initialized, register for checking cable is not updated instantly, that is why, it needs to be checked with some counters
 
-    lda     #<str_checking_cable
-    ldy     #>str_checking_cable
-    BRK_KERNEL XWSTR0
+    print   str_checking_cable
+
     ldy     #NETWORK_NUMBER_OF_TRY_FOR_CABLE
 
 @restart_check_cable:
@@ -100,15 +91,13 @@
     cmp     #CH395_PHY_DISCONN
     beq     @check_cable_disconnected
 
-    lda     #<str_ok
-    ldy     #>str_ok
-    BRK_KERNEL XWSTR0
-
+    print   str_ok
     crlf
 
     ; Checking if we have an ipadress already
 
     ; Get internal ip address and store it in ip_str
+
     lda     #<ip_str
     ldx     #>ip_str
     jsr     _ch395_get_ip_inf
@@ -117,9 +106,8 @@
     lda     ip_str
     bne     @dhcp_started
 
-    lda     #<str_starting_dhcp
-    ldy     #>str_starting_dhcp
-    BRK_KERNEL XWSTR0
+    print   str_starting_dhcp
+
 
     lda     #CH395_DHCP_ENABLE_VAL
     jsr     _ch395_dhcp_enable
@@ -132,14 +120,12 @@
     bne     @L2
 
 @dhcp_enabled:
-    lda     #<str_ok
-    ldy     #>str_ok
-    BRK_KERNEL XWSTR0
+    print   str_ok
+    crlf
 
-    BRK_KERNEL XCRLF
 @dhcp_started:
-
     rts
+
 @dec_y_temp:
     dey
     bne    @restart_check_cable
@@ -147,12 +133,10 @@
 
 
 @cable_disconnected:
-    lda     #<str_nok
-    ldy     #>str_nok
-    BRK_KERNEL XWSTR0
-    lda     #<str_cable_disconnected
-    ldy     #>str_cable_disconnected
-    BRK_KERNEL XWSTR0
+    print   str_nok
+
+    print   str_cable_disconnected
+
     ;jsr     _ch395_reset_all
     rts
 .endproc

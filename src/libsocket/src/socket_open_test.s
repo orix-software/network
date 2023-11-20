@@ -1,12 +1,11 @@
-
 ;debug_socket = 1
-
 .proc socket_open_test
     ; save socket id
     sta     save_socket_id
 
     ; Waiting status
     ldx     #$00
+
 @waiting_for_socket:
     stx     save_x
     lda     save_socket_id
@@ -28,19 +27,23 @@
     cpx     #100
     beq     @exit_near
     jmp     @waiting_for_socket
+
 @exit_near:
     lda     #ENOTCONN ; return error
     rts
+
 @socket_used:
     jmp     @exit_near
+
 @exit_busy:
     lda     #EBUSY
     rts
+
 @exit:
     rts
 
-
 @continue:
+
 .ifdef  SOCKET_OPEN_DEBUG
     print   str_socket_opened
 .endif
@@ -61,6 +64,7 @@
 ; Waiting for connection
     ldy     #$00
     ldx     #$00
+
 @waiting_for_connection:
     stx     save_x
     sty     save_y
@@ -92,18 +96,25 @@
     print   str_socket_opened_udp
     lda     #$00
     rts
+
 save_x:
     .res 1
+
 save_y:
     .res 1
+
 save_socket_id:
     .res 1
+
 str_socket_opened_tcp:
     .byte "[libsocket/socket_open_test.s][TCP] Socket opened",$0A,$0D,$00
+
 str_socket_opened_udp:
     .byte "[libsocket/socket_open_test.s][UDP] Socket opened",$0A,$0D,$00
+
 str_socket_opened:
     .byte"[libsocket/socket_open_test.s] Socket opened",$0A,$0D,$00
+
 str_socket_opening:
     .byte"[libsocket/socket_open_test.s] Opening socket ...",$0A,$0D,$00
 .endproc

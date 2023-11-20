@@ -3,11 +3,7 @@
     lda     stack_ip_started_flag
     beq     @no_interfaces
 
-    ; FIXME
-    lda     #<ifconfig_header
-    ldy     #>ifconfig_header
-    BRK_KERNEL XWSTR0
-
+    print   ifconfig_header
     lda     #<mac_address_str
     ldx     #>mac_address_str
     jsr     _ch395_get_mac_adress
@@ -25,8 +21,9 @@
     cpx     #$06
     beq     @out2
     php
-    lda     #':'
-    BRK_KERNEL XWR0
+
+    print   #':'
+
     plp
 
     bne     @L2
@@ -34,12 +31,9 @@
 @out2:
     ; FIXME
 
-    BRK_KERNEL XCRLF
+    crlf
 
-    lda     #<ifconfig_inet
-    ldy     #>ifconfig_inet
-    BRK_KERNEL XWSTR0
-
+    print   ifconfig_inet
 
     lda     #<ip_str
     ldx     #>ip_str
@@ -62,20 +56,15 @@
     beq     @out
 
     php
-    lda     #'.'
-    BRK_KERNEL XWR0
+    print   #'.'
     plp
 
     bne     @L1
 
 @out:
-    BRK_KERNEL XCRLF
+    crlf
 
-; FOXME
-    lda     #<ifconfig_mask
-    ldy     #>ifconfig_mask
-    BRK_KERNEL XWSTR0
-
+    print   ifconfig_mask
 
     ldx     #$08
 

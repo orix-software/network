@@ -23,13 +23,11 @@ libzp          := $D0
 
 ptr1_resolv    := libzp
 ptr2_resolv    := libzp+2
-
-
-userzp := $80
+userzp         := $80
 ;.exportzp
-ptr1 := $80
-ptr2 := $82
-ptr3 := $84
+ptr1           := $80
+ptr2           := $82
+ptr3           := $84
 
 NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT = 255
 NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
@@ -85,20 +83,20 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 ; Libsocket
 
 .include "libsocket/include/socket.inc"
+.include "libsocket/src/bind.s"
 .include "libsocket/src/socket.s"
 .include "libsocket/src/socket_close.s"
 .include "libsocket/src/socket_send.s"
 .include "libsocket/src/socket_recv.s"
+.include "libsocket/src/socket.mac"
 .include "libsocket/src/socket_connect.mac"
 .include "libsocket/src/socket_connect_without_src_ip_and_port.mac"
 .include "libsocket/src/socket_open_test.s"
-
 
 ; libnetdb
 .include "libnetdb/src/dns_resolv_host.s"
 .include "libnetdb/src/gethostbyname.s"
 .include "libnetdb/src/netdberror.s"
-
 
 str_oom:
     .asciiz "OOM"
@@ -108,7 +106,6 @@ str_no_networking:
 ; Socket
 .include "../dependencies/ch395-lib/src/6502/_ch395_get_int_status_sn.s"
 .include "../dependencies/ch395-lib/src/6502/_ch395_get_socket_status_sn.s"
-
 
 .include "commands/_curl.s"
 .include "commands/_netstat.s"
@@ -138,6 +135,7 @@ str_no_networking:
 .proc init_bank
     ldx     #$00
     lda     #$00
+
 @loop:
     sta     socket_state,x
     sta     socket_protocol,x
@@ -160,6 +158,7 @@ str_no_networking:
     asl
     tay
     ldx     #$00
+
 __modify:
     lda     $dead,x
     sta     conntrack_ip,y

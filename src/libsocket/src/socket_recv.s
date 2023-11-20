@@ -1,11 +1,11 @@
-
-
 ; X socket
 ; AY ptr
 
 
 ; Output :
-; X error (#ETIMEDOUT)
+; Y error
+; Timemout  => (#ETIMEDOUT)
+; OK  => (#EOK) - A and X contains the length
 
 .proc socket_recv
     ;socket_test
@@ -13,16 +13,15 @@
     sta     ptr1
     sty     ptr1+1
 
-    lda     CH395_GINT_STAT_SOCKX,X
+    lda     CH395_GINT_STAT_SOCKX,x
     sta     socket_test
-
-
     ;CH395_GINT_STAT_SOCK0
 
 
 ;SINT_STAT_RECV
 @restart_read_interrupt_socket:
     ldx     #$00
+
 @read_bytes_test:
     stx     save_x
 
@@ -33,6 +32,7 @@
     beq     @read_buffer
 
     ldy      #$00
+
 @wait:
     nop
     nop
@@ -84,7 +84,6 @@
     jmp     @restart_read_interrupt_socket
 
 @read_buffer_here:
-
     lda     save_socket_id ; socket 0
     jsr     _ch395_get_recv_len_sn
 
@@ -131,29 +130,32 @@
 
 length_receveived:
     .res 2
+
 socket_test:
     .res 1
+
 save_x:
     .res 1
+
 save_socket_id:
     .res 1
 
 str_debug_socket_recv:
     .asciiz "[libsocket/socket_recv.s] "
+
 str_debug_socket_recv_waiting_buffer:
     .asciiz "Waiting recv buffer ... "
+
 str_debug_socket_recv_received_buffer:
     .asciiz "Received recv buffer bytes : "
 .endproc
-
-
 
 CH395_GINT_STAT_SOCKX:
     .byte   CH395_GINT_STAT_SOCK0
     .byte   CH395_GINT_STAT_SOCK1
     .byte   CH395_GINT_STAT_SOCK2
     .byte   CH395_GINT_STAT_SOCK3
-    ;.byte   CH395_GINT_STAT_SOCK4
-    ;.byte   CH395_GINT_STAT_SOCK5
-    ;.byte   CH395_GINT_STAT_SOCK6
-    ;.byte   CH395_GINT_STAT_SOCK7
+    ; .byte   CH395_GINT_STAT_SOCK4
+    ; .byte   CH395_GINT_STAT_SOCK5
+    ; .byte   CH395_GINT_STAT_SOCK6
+    ; .byte   CH395_GINT_STAT_SOCK7

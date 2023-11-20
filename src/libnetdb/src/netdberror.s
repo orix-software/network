@@ -1,5 +1,4 @@
 ; Get error Code, and displays right error code
-
 .proc netdberror
     cpx     #INVALID_SOCKET
     beq     @invalid_socket_error
@@ -21,8 +20,10 @@
 
 unknown_error:
     .byte "[GethostByName] Unknown error",$0A,$0D,00
+
 invalid_socket_error_str:
     .byte "[GethostByName] Invalid socket error",$0A,$0D,00
+
 already_open_socket_error_str:
     .asciiz "[GethostByName] Socket already open error"
 .endproc

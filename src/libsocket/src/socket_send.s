@@ -1,13 +1,13 @@
 .proc socket_send
 
 ; Input :
-; - X  : id of thesocket
+; - X  : socket_id
 ; - AY : ptr of the buffer  (16 bits)
 ; - RES : size of the buffer (16 bits)
 
 ; Output
 ; AX : length
-; Y : error tyoe
+; Y : error type
 
     sta     ptr1
     sty     ptr1+1
@@ -41,17 +41,20 @@
 
     lda     #$01        ; Error
     rts
+
 @success:
     lda     #$00  ; success
     rts
+
 save_x:
     .res 1
+
 save_socket_id:
     .res 1
+
 str_debug_socket_send:
     .asciiz "[libsocket/socket_send.s] "
+
 str_debug_socket_send_waiting_send_buffer:
     .asciiz "Waiting to have buffer send empty ..."
 .endproc
-
-

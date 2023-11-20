@@ -13,12 +13,7 @@
     XMAINARGS = $2C
     XGETARGV = $2E
 
-    lda     #$00 ; return args with cut
-    BRK_KERNEL XMAINARGS
-    sta     resvctl_main_argsv
-    sty     resvctl_main_argsv+1
-
-    stx     resvctl_main_argsc
+    initmainargs resvctl_main_argsv, resvctl_main_argsc, 0
 
     cpx     #$03
     beq     check_options
@@ -33,11 +28,8 @@ print_usage:
 
 check_options:
     ; get first arg ?
-    ldx     #$01 ; get arg 2 ; Get the third param
-    lda     resvctl_main_argsv
-    ldy     resvctl_main_argsv+1
-    BRK_KERNEL XGETARGV
 
+    getmainarg #1, (resvctl_main_argsv)
     sta     resvctl_ptr1
     sty     resvctl_ptr1+1
 
@@ -52,13 +44,8 @@ loop_arg_d:
     cpy     #02
     bne     loop_arg_d
 
-; Get ip if arg_d is ok
-
-    ldx     #$02 ; get arg 2 ; Get the third param
-    lda     resvctl_main_argsv
-    ldy     resvctl_main_argsv+1
-    BRK_KERNEL XGETARGV
-
+    ; Get ip if arg_d is ok
+    getmainarg #2, (resvctl_main_argsv)
     sta     resvctl_ptr1
     sty     resvctl_ptr1+1
 
@@ -104,16 +91,15 @@ print_dns_server:
     ldx     #$03
     stx     DEFAFF
     BRK_KERNEL XDECIM
-
     crlf
-
-
     rts
+
 str_dns_server:
     .asciiz "DNS SERVER : "
+
 usage:
     .asciiz "resvctl -d mydnsserverip"
+
 arg_d:
     .asciiz "-d"
-
 .endproc

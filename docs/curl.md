@@ -8,5 +8,4 @@ curl myhost/index.htm -o my.txt
 
 * Can not reach https
 * Can not reach direct IP
-* Can not resolv CNAME (resolver restriction)
-
+* Can not resolv some CNAME (resolver restriction)

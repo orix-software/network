@@ -6,8 +6,6 @@
     .out     .sprintf("|MODIFY:libnetdb:HRS2:dns_resolv_host")
     .out     .sprintf("|MODIFY:libnetdb:DECFIN:dns_resolv_host")
 
-
-
     ; Input :
     ; - A and Y  : ptr of the name to resolve
 
@@ -44,6 +42,7 @@
 
 @restart_parse:
     ldy     #$00
+
 @parse_host:
     lda     (RES),y
     beq     @out_first
@@ -56,10 +55,7 @@
 
     jmp     @parse_host
 
-
 @inc_res:
-
-
     tya         ; Store length
     ldy     #$00
     sta     (RESB),y
@@ -128,9 +124,7 @@
     bne     @start
 
 .ifdef debug_gethostbyname
-    lda     #<str_no_networking
-    ldy     #>str_no_networking
-    BRK_KERNEL XWSTR0
+    print   str_no_networking
 .endif
 
     rts
@@ -140,6 +134,7 @@
     ; init buffer
     ldy     #$00
     lda     #$00
+
 @L300:
     sta     (RES),y
     iny
@@ -169,8 +164,10 @@
     jmp     @close_socket_and_return_error
 
 .ifdef debug_gethostbyname
+
 @str_invalid_socket:
     .byte "Invalid Socket",$0A,$0D,0
+
 .endif
 
 @continue:
@@ -192,14 +189,10 @@
 @is_busy:
     cmp     #ENOTCONN
     bne     @next_error
-
     jmp     @close_socket_and_return_error
-
 
 @next_error:
     rts
-
-
 
 @close_socket_and_return_error:
     pha     ; save error
@@ -209,7 +202,6 @@
     tax     ; Return error code into X
     lda     #$00 ; return A=0 error
     rts
-
 
 @close_socket:
     ldx     current_socket
@@ -221,7 +213,6 @@
     rts
 
 @opened:
-
     ; x socket
     ; ay buffer
     ; RES len buffer
@@ -290,6 +281,7 @@
    ; jmp     @go
 .ifdef debug_gethostbyname
     ldy     #$00
+
 @L200:
     lda     main_buffer_ptr
 
@@ -299,7 +291,6 @@
 
     sty     save_x
     lda     (RES),y
-
 
     ; Diplay how many byte bytes received
     ldy     #$00
@@ -345,7 +336,7 @@
     lda     main_buffer_ptr
     ldy     main_buffer_ptr+1
     rts
-    
+
 ;     ; Read the query question (host) until we found 0
 ;     ldy     #11 ; First byte of the asked host, 11 in order to have a right loop with 12 (cf iny)
 ; @read_query_host_answer:
@@ -418,58 +409,75 @@
 
 
 @exit_get:
-
     rts
+
 @nx_domain_error:
     lda     #$00
     rts
+
 str_timeout:
     .byte "[libnetdb/gethostbyname.s] socket timeout ... ",$0D,$0A,$00
+
 str_debug_gethostbyname:
     .asciiz "[libnet/gethostbyname.s] "
+
 str_debug_gethostbyname_number_of_answer:
     .asciiz "Number of answers :"
+
 .ifdef debug_gethostbyname
+
 @number_bytes_received:
     .res 2
+
 @str_number_of_bytes_received:
     .byte "Number of bytes received",$0A,$0D,0
+
 @error_send:
     .byte "Send error to socket",$0A,$0D,0
+
 @str_error:
     .byte "Error",$0A,$0D,0
+
 @socket_already_connected_error:
     .byte "Socket Already connected",$0A,$0D,0
+
 @socket_busy_error:
     .byte "Socket Busy",$0A,$0D,0
+
 @connection_refused_error:
     .byte "Connection refused",$0A,$0D,0
+
 @socket_not_connected_error:
     .byte "Socket closed",$0A,$0D,0
 
 @str_bytes_from_CH395:
     .byte $0D,$0A,"Number of bytes from ch395 in buffer : ",0
+
 @str_reading_bytes:
     .byte $0D,$0A,"Reading bytes :",0
+
 @str_get_int_status_sn_end_download:
     .byte $0D,$0A,"End download INT socket status :",0
+
 str_int_status_sn_after_write:
     .byte $0D,$0A,"Int status sn after write:",0
+
 str_int_status_sn_global:
     .byte $0D,$0A,"Int status sn Global :",0
+
 str_int_status_sn_after_tcp_connect:
     .byte $0D,$0A,"Int status sn after tcp connect:",0
+
 str_writing:
     .byte $0D,$0A,"Writing byte : ",0
+
 str_waiting_for_tcp_disconnect:
     .byte "Waiting for TCP disconnection with code : ",0
+
 str_cannot_connect_to_tcp_socket:
     .byte "Can not connect to tcp (socket)",0
-
-
-
-
 .endif
+
 current_socket:
     .res 1
 
@@ -498,8 +506,6 @@ query:
     .byte $00    ;- zero byte to end the QNAME
     .byte $00,$01 ;- QTYPE
     .byte $00,$01 ;- QCLASS
-
-
 
 header2:
     ;.byte $AA,$AA ;- ID

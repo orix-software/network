@@ -9,20 +9,9 @@
     XMAINARGS = $2C
     XGETARGV = $2E
 
-    lda     #$00 ; return args with cut
-    BRK_KERNEL XMAINARGS
-    sta     ip_main_argsv
-    sty     ip_main_argsv+1
+    initmainargs ip_main_argsv, ip_main_argsc, 0
 
-    stx     ip_main_argsc
-
-
-    ldx     #$01 ; get arg 2 ; Get the third param
-    lda     ip_main_argsv
-    ldy     ip_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
+    getmainarg #1, (ip_main_argsv)
     sta     ip_main_ptr1
     sty     ip_main_ptr1+1
 
@@ -36,7 +25,6 @@
     iny
     cpy     #02
     bne     @loop_arg_route
-
     rts
 
 @error:

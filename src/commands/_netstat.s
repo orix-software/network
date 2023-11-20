@@ -1,19 +1,16 @@
 .proc _netstat
     print   netstat_header
 
-
     ldy     #$00
 
 @loop:
     sty     savey ; Contains current socket
 
-
-    lda     savey
-
-    jsr     _ch395_get_socket_status_sn
+    lda     savey                        ; Get socket
+    jsr     _ch395_get_socket_status_sn  ; Get Socket status
     cmp     #CH395_SOCKET_CLOSED
     beq     @next_socket
-    stx     save
+    stx     save                         ; save tcp state
     ; display id
 
     lda     savey

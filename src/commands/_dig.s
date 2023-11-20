@@ -151,7 +151,8 @@
     adc     dig_ptr1
     bcc     @skip_add
     inc     dig_ptr1+1
- @skip_add:
+
+@skip_add:
     sta     dig_ptr1
 
     ldy     #$00
@@ -270,6 +271,7 @@
     lda     (dig_ptr1_save),y  ; Get length
     sty     savey
     tax
+
 @readchar:
     iny
     lda     (dig_ptr1_save),y
@@ -287,6 +289,7 @@
     cgetc
     ldy     savey
     jmp     @displaystr_chunk ; In that case loop
+
 @zero_is_after:
     lda     #$11
     sta     $bb80
@@ -359,18 +362,23 @@
 
 @exit:
     mfree(dig_ptr1)
-
     rts
+
 @str_cannot_resolve:
     .byte "Can not resolv",$0A,$0D,$00
+
 @str_missing_arg:
     .asciiz "Missing arg"
+
 @str_in_cname:
     .asciiz "IN CNAME"
+
 @str_in_a:
     .asciiz "IN A"
+
 @str_unknown:
     .asciiz "unknown"
+
 @str_panic_dns:
     .asciiz "Panic ! this case is not managed in resolver"
 

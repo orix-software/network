@@ -48,10 +48,7 @@
 
     jmp     @parse_host
 
-
 @inc_res:
-
-
     tya         ; Store length
     ldy     #$00
     sta     (RESB),y
@@ -83,9 +80,7 @@
     inc     libzp ; Inc for length value
     jmp     @restart_parse
 
-
 @out_first:
-
     ; store last length
     tya         ; Store length
     ldy     #$00
@@ -121,18 +116,16 @@
     bne     @start
 
 .ifdef debug_gethostbyname
-    lda     #<str_no_networking
-    ldy     #>str_no_networking
-    BRK_KERNEL XWSTR0
+    print   str_no_networking
 .endif
 
     rts
 
 @start:
-
     ; init buffer
     ldy     #$00
     lda     #$00
+
 @L300:
     sta     (RES),y
     iny
@@ -162,8 +155,10 @@
     jmp     @close_socket_and_return_error
 
 .ifdef debug_gethostbyname
+
 @str_invalid_socket:
     .byte "Invalid Socket",$0A,$0D,0
+
 .endif
 
 @continue:
@@ -188,11 +183,8 @@
 
     jmp     @close_socket_and_return_error
 
-
 @next_error:
     rts
-
-
 
 @close_socket_and_return_error:
     pha     ; save error
@@ -202,7 +194,6 @@
     tax     ; Return error code into X
     lda     #$00 ; return A=0 error
     rts
-
 
 @close_socket:
 @close_socket_without_free_xmainargs:
@@ -215,7 +206,6 @@
     rts
 
 @opened:
-
     ; x socket
     ; ay buffer
     ; RES len buffer
@@ -242,9 +232,7 @@
 
     jmp     @close_socket
 
-
 @success_send:
-
     ; Get socket
     ldx     current_socket
     ; Provide buffer for reveived
@@ -278,9 +266,7 @@
     crlf
 .endif
 
-
 @end:
-
     ldx     current_socket
     jsr     @close_socket
 
@@ -305,7 +291,6 @@
 
     BRK_KERNEL XDECIM
     print #' '
-
 
     ldy     save_x
     iny
