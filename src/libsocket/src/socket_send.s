@@ -19,6 +19,7 @@
     jsr     _ch395_write_send_buf_sn
 
     ldx     #$00
+
 @waiting_for_output:
     stx     save_x
 
@@ -29,10 +30,11 @@
     cmp     #CH395_SINT_STAT_SENBUF_FREE
     beq     @success
 
+.ifdef SOCKET_SEND_DEBUG
     print   str_debug_socket_send
     print   str_debug_socket_send_waiting_send_buffer
-
     crlf
+.endif
 
     ldx     save_x
     inx

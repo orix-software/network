@@ -11,7 +11,7 @@
     jsr     socket
 .endmacro
 
-.macro bind socket_id, src_port
+.macro BIND socket_id, src_port
     lda     current_socket
     ldx     #>src_port
     ldy     #<src_port
@@ -39,4 +39,15 @@
 .macro SOCKETCLOSE socket_id
     ldx     socket_id
     jsr     socket_close
+.endmacro
+
+.macro ACCEPT socket_id
+; Loop until socket is connected
+@wait_connection:
+    lda     socket_id ; socket 0
+    jsr     _ch395_get_int_status_sn
+
+    and     #CH395_SINT_STAT_CONNECT
+    cmp     #CH395_SINT_STAT_CONNECT ; Success
+    bne     @wait_connection
 .endmacro

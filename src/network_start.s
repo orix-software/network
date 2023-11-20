@@ -4,9 +4,10 @@
     print   str_starting_network
 
     print   version
-
-    lda     #' '
-    BRK_KERNEL XWR0
+    print   str_space_7
+    print   #' '
+    print   #' '
+    print   #' '
 
     ; We try to find the ch395 256 times because sometimes data_port is sending buffer data
     ldx     #$00
@@ -52,8 +53,6 @@
     ; Set that stack of CH395 is not initialized
     lda     #$00
     sta     stack_ip_started_flag
-
-
     print   str_impossible_to_start_stack
 
 
@@ -63,6 +62,7 @@
     rts
 
 @ch395_not_found:
+    print   str_nok
     print   str_chip_network_not_found
     jsr     _ch395_reset_all
     rts
@@ -91,6 +91,8 @@
     cmp     #CH395_PHY_DISCONN
     beq     @check_cable_disconnected
 
+    ; Cable connected
+    print   str_space_20
     print   str_ok
     crlf
 
@@ -120,6 +122,7 @@
     bne     @L2
 
 @dhcp_enabled:
+    print   str_space_20
     print   str_ok
     crlf
 
@@ -134,7 +137,6 @@
 
 @cable_disconnected:
     print   str_nok
-
     print   str_cable_disconnected
 
     ;jsr     _ch395_reset_all

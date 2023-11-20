@@ -194,7 +194,13 @@ str_starting_network:
     .byte $0D,$0A,"Starting network ",0
 
 str_space_20:
-    .byte "         ",0
+    .byte "                    ",0
+
+str_space_10:
+    .byte "          ",0
+
+str_space_7:
+    .byte "       ",0
 
 str_starting_dhcp:
     .byte "Starting DHCP",0
@@ -212,10 +218,10 @@ str_impossible_to_start_stack:
     .byte "Error : Impossible to start stack ...",$0D,$0A,0
 
 str_ok:
-   .byte $82,"[OK]",$0D,0
+   .byte $82,"[OK]",0
 
 str_nok:
-   .byte $81,"[FAILED]",$0D,0
+   .byte $81,"[FAILED]",0
 
 str_busy:
     .byte "Busy.",$0D,$0A,0

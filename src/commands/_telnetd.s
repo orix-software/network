@@ -30,20 +30,21 @@
 
     print   str_waiting_for_client
 
-    bind current_socket, 23
+    BIND current_socket, 23
 
-@wait_connection:
+    ACCEPT current_socket
 
-    lda     current_socket ; socket 0
-    jsr     _ch395_get_int_status_sn
 
-    and     #CH395_SINT_STAT_CONNECT
-    cmp     #CH395_SINT_STAT_CONNECT ; Success
-    bne     @wait_connection
+; @wait_connection:
+
+;     lda     current_socket ; socket 0
+;     jsr     _ch395_get_int_status_sn
+
+;     and     #CH395_SINT_STAT_CONNECT
+;     cmp     #CH395_SINT_STAT_CONNECT ; Success
+;     bne     @wait_connection
 
     print   str_connexion_from
-
-
     ldx     #>@remote_ip_info
     ldy     #<@remote_ip_info
 
@@ -90,9 +91,17 @@
     ; jmp     @no_auth
 
 @launch_prompt:
+    SENDTO current_socket, prompt, 1
     ;SENDTO current_socket, str_login, 14
 
 @listen_login:
+    print   @str_listening
+    crlf
+    lda     current_socket
+    jsr     _ch395_get_socket_status_sn
+    cpx     #CH395_TCP_ESTABLISHED
+    bne     @problem_not_established
+
     RECVFROM current_socket, buffer, NOT_USED
 
     cpy     #EOK
@@ -109,6 +118,15 @@
 @is_timeout:
     print str_tmout
     crlf
+    rts
+
+@problem_not_established:
+    txa
+;    lda     #12 ; 12
+    ldy     #00 ; 0 because the number is 12 (from A)
+    print_int  ,2, 2
+
+    print @str_disconnected
     rts
 
 
@@ -140,6 +158,7 @@
     inx
     cpx     telnetd_length_recv
     bne     @copy_login
+    jmp     @listen_login
 
 
     SENDTO current_socket, str_password, 11
@@ -320,6 +339,9 @@
 @remote_ip_info:
     .res 6
 
+@str_disconnected:
+    .asciiz "Disconnected"
+
 @str_i_o_error:
     .byte "I/O error",$0D,$0A,$00
 
@@ -331,6 +353,9 @@
 
 @str_enoexec:
     .byte "enoexec",$0D,$0A,$00
+
+@str_listening:
+    .asciiz "Listening ..."
 
 str_authorization_failed:
     .byte "Authorization failed",$0A,$0D,00
@@ -352,6 +377,8 @@ str_unknown:
 
 login_send:
     .res 9
+
+
 
 password_send:
     .res 9
