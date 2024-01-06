@@ -50,6 +50,7 @@ curl_easy_perform_debug = 1
 @is_busy:
     ; manage_error
     rts
+
 @opened:
     print str_ok
     ; Same buffer used for read and write
@@ -59,6 +60,7 @@ curl_easy_perform_debug = 1
     ldx     #$00
     ldy     #$00
     sty     curl_tmp1 ; Contains the length of the sending buffer
+
 @L1:
     lda     str_GET,x
     beq     @end_copy_get
@@ -67,10 +69,11 @@ curl_easy_perform_debug = 1
     inx
     iny
     bne     @L1
-@end_copy_get:
 
+@end_copy_get:
     ldy     #curl_struct::uri
     sty     curl_tmp2
+
 @L2:
     lda     (curl_lib_ptr1),y
     beq     @eos_uri
@@ -81,9 +84,11 @@ curl_easy_perform_debug = 1
     inc     curl_tmp2
     ldy     curl_tmp2
     jmp     @L2
+
 @eos_uri:
     ldy     curl_tmp1
     ldx     #$00
+
 @L3:
     lda     str_HTTP_1_0,x
     beq     @end_copy_str_HTTP_1_0
@@ -96,6 +101,7 @@ curl_easy_perform_debug = 1
 @end_copy_str_HTTP_1_0:
     ldy     curl_tmp1
     ldx     #$00
+
 @L4:
     lda     str_Host,x
     beq     @end_copy_str_Host
@@ -104,10 +110,11 @@ curl_easy_perform_debug = 1
     iny
     inx
     bne     @L4
-@end_copy_str_Host:
 
+@end_copy_str_Host:
     ldy     #curl_struct::hostname
     sty     curl_tmp2
+
 @L5:
     lda     (curl_lib_ptr1),y
     beq     @eos_hostname
@@ -147,7 +154,7 @@ curl_easy_perform_debug = 1
     cpy     curl_tmp1
     bne     @displ
 
-        ; x socket
+    ; x socket
     ; ay buffer
     ; RES len buffer
 
@@ -217,6 +224,7 @@ curl_easy_perform_debug = 1
 
     ldy     #$00
     ldx     #$00
+
 @loop_content:
     lda     (curl_lib_ptr2),y           ; Parse "content-length: string"
     cmp     str_content_length,x
@@ -278,6 +286,7 @@ curl_easy_perform_debug = 1
     sbc     curl_savey
     bcs     @do_not_remove_to_high
     dec     curl_tmp2
+
 @do_not_remove_to_high:
     sta     curl_tmp1
 
@@ -286,6 +295,7 @@ curl_easy_perform_debug = 1
     adc     curl_lib_ptr2
     bcc     @do_not_remove_to_high_buffer
     inc     curl_lib_ptr2+1
+
 @do_not_remove_to_high_buffer:
     sta     curl_lib_ptr2
 
@@ -299,7 +309,6 @@ curl_easy_perform_debug = 1
 ; At this step  curl_struct::uri in curl struct contains the length of the downloaded file
 
 @out_str:
-
     crlf
 
 ;********************************************************
@@ -310,6 +319,7 @@ curl_easy_perform_debug = 1
     sta     curl_count_0D_header
 
     ldy     #$00
+
 @displ4:
     lda     (curl_lib_ptr2),y
     cmp     #$0D
@@ -336,6 +346,7 @@ curl_easy_perform_debug = 1
 
 @no_inc_for_header_0A:
     jmp     @verif
+
 @inc_0D:
     inc     curl_count_0D_header
     iny
@@ -359,6 +370,7 @@ curl_easy_perform_debug = 1
     sbc     curl_savey
     bcs     @do_not_remove_to_high2
     dec     curl_tmp2
+
 @do_not_remove_to_high2:
     sta     curl_tmp1
 
@@ -367,6 +379,7 @@ curl_easy_perform_debug = 1
     adc     curl_lib_ptr2
     bcc     @do_not_remove_to_high_buffer2
     inc     curl_lib_ptr2+1
+
 @do_not_remove_to_high_buffer2:
     sta     curl_lib_ptr2
 
@@ -392,11 +405,11 @@ curl_easy_perform_debug = 1
 ; Output to screen
 
 @output_screen:
-
     lda     curl_tmp2
     beq     @display_end
 
     ldy     #$00
+
 @displ3:
     lda     (curl_lib_ptr2),y
     BRK_KERNEL XWR0
@@ -411,39 +424,48 @@ curl_easy_perform_debug = 1
 
 @display_end:
     ldy     #$00
+
 @displ2:
     lda     (curl_lib_ptr2),y
     BRK_KERNEL XWR0
     iny
     cpy     curl_tmp1
     bne     @displ2
-@skip_end_buffer2:
 
+@skip_end_buffer2:
 
 @close_socket:
     ldx     curl_current_socket
     jsr     socket_close
 
     rts
+
 str_ok:
     .asciiz "OK"
+
 str_HTTP_1_0:
     .byte " HTTP/1.0",$0D,$0A,0
+
 str_GET:
     .asciiz "GET /"
+
 str_Host:
     .asciiz "Host: "
+
 error_send:
     .asciiz "send_error"
+
 str_timeout:
     .asciiz "tmout"
+
 str_number_bytes:
     .asciiz "Number bytes received: "
+
 str_content_length:
     .asciiz "content-length: "
+
 str_content_length_size:
     .byte    16
-
 .endproc
 
 

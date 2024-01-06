@@ -4,8 +4,6 @@
 .proc _telnetd
 
     telnetd_length_recv := userzp ; 2 bytes
-
-
     lda     stack_ip_started_flag
     bne     @start
 

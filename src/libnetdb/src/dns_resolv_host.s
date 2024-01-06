@@ -87,8 +87,6 @@
 
 
 @out_first:
-
-
     ; store last length
     tya         ; Store length
     ldy     #$00
@@ -130,7 +128,6 @@
     rts
 
 @start:
-
     ; init buffer
     ldy     #$00
     lda     #$00
@@ -274,7 +271,6 @@
 
 
 @end:
-
     ldx     current_socket
     jsr     @close_socket
 

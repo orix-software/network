@@ -35,7 +35,8 @@ check_options:
 
 
    ; get param check @arg_route
-    ldy     #$0
+    ldy     #$00
+
 loop_arg_d:
     lda     (resvctl_ptr1),y
     cmp     arg_d,y

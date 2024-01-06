@@ -27,13 +27,14 @@
 
 
     rts
-@convert_to_ip_add_three:
 
+@convert_to_ip_add_three:
     lda     TR7
     clc
     adc     TR0
     bcc     @S1
     inc     TR0+1
+
 @S1:
     sta     TR0
     rts
@@ -41,6 +42,7 @@
 
 @get_number:
     ldy     #$00
+
 @L1:
     lda     (TR0),y
     beq     @end_convert
@@ -51,6 +53,7 @@
     bne     @L1
     lda     #$00  ; No dot
     rts
+
 @end_convert:
     sta     (TR0),y
     iny

@@ -128,7 +128,6 @@
     .asciiz "Error arg missing -u"
 
 send:
-
     main_buffer_ptr:= HRS1
     malloc 4096,main_buffer_ptr,str_oom
     sta     RES

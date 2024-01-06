@@ -16,6 +16,7 @@
     bcs     isHost
     lda     #$01
     rts
+
 isHost:
     lda     #$00
     rts

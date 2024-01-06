@@ -37,6 +37,7 @@
 
     ldy     #curl_struct::uri
     sty     curl_bkp_offset_dest
+
 @parse_uri:
     ldy     curl_bkp_offset_src
     cpy     #curl_struct::uri+CURL_SIZE_MAX_URI  ; Overflow then stop
@@ -51,7 +52,6 @@
     sta     (curl_struct_ptr),y
     inc     curl_bkp_offset_dest
 
-
     jmp     @parse_uri
 
 
@@ -59,7 +59,6 @@
     ldy     curl_bkp_offset_dest
     lda     #$00
     sta     (curl_struct_ptr),y
-
 
     rts
 .endproc

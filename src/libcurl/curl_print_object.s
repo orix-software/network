@@ -25,6 +25,7 @@
     adc     HRS2
     bcc     @skip
     inc     HRS1+1
+
 @skip:
     sta     HRS1
 
@@ -104,6 +105,7 @@
 
 
     ldy     #curl_struct::uri
+
 @loop:
     lda     (HRS2),y
 
@@ -122,6 +124,7 @@
     cmp     #CURLOPT_HEADER
     bne     @NO_CURLOPT_HEADER
     print   str_CURLOPT_HEADER
+
 @NO_CURLOPT_HEADER:
     pla
 
@@ -130,27 +133,33 @@
     cmp     #CURLOPT_WRITEDATA
     bne     @NO_CURLOPT_WRITEDATA
     print   str_CURLOPT_WRITEDATA
+
 @NO_CURLOPT_WRITEDATA:
     pla
-
-
     crlf
-
     rts
+
 str_curl_object:
     .asciiz "Curl object : "
+
 str_hostname:
     .asciiz " Hostname : "
+
 str_port:
     .asciiz " Port : "
+
 str_ip_dest:
     .asciiz " Ip : "
+
 str_uri:
     .asciiz " Uri : "
+
 str_options:
     .asciiz " Options : "
+
 str_CURLOPT_HEADER:
     .asciiz "CURLOPT_HEADER "
+
 str_CURLOPT_WRITEDATA
     .asciiz "CURLOPT_WRITEDATA "
 .endproc

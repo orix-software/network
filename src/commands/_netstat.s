@@ -41,9 +41,7 @@
     print   proto_tcp
 
 @established:
-
     print   established_str
-
     print   #' '
 
     lda     savey

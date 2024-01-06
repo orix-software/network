@@ -169,8 +169,8 @@ curl_debug_out=0
 
 
     rts
-@resolve_ok:
 
+@resolve_ok:
 ;A, X, Y, TR1
     ; now save in struct
     sty     curl_ptr1 ; Save Y
