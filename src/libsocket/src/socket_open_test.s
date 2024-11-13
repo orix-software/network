@@ -1,4 +1,11 @@
 ;debug_socket = 1
+
+.import ch395_get_int_status_sn
+.import ch395_get_socket_status_sn
+.import ch395_open_socket_sn
+.import ch395_tcp_connect_sn
+
+
 .proc socket_open_test
     ; save socket id
     sta     save_socket_id
@@ -9,7 +16,7 @@
 @waiting_for_socket:
     stx     save_x
     lda     save_socket_id
-    jsr     _ch395_get_socket_status_sn
+    jsr     ch395_get_socket_status_sn
 
     cmp     #CH395_SOCKET_OPEN
     beq     @continue
@@ -19,7 +26,7 @@
 
     ; open socket
     lda     save_socket_id
-    jsr     _ch395_open_socket_sn
+    jsr     ch395_open_socket_sn
 
 @waiting:
     ldx     save_x
@@ -58,7 +65,7 @@
    ; cmp     #IP
 
     lda     save_socket_id
-    jsr     _ch395_tcp_connect_sn
+    jsr     ch395_tcp_connect_sn
 
 @init_waiting_connection:
 ; Waiting for connection
@@ -74,7 +81,7 @@
     ldy     save_y
     ldx     save_x
     lda     save_socket_id ; socket 0
-    jsr     _ch395_get_int_status_sn
+    jsr     ch395_get_int_status_sn
     and     #CH395_SINT_STAT_CONNECT
     cmp     #CH395_SINT_STAT_CONNECT
     beq     @connected_tcp

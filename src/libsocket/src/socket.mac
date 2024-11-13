@@ -45,7 +45,7 @@
 ; Loop until socket is connected
 @wait_connection:
     lda     socket_id ; socket 0
-    jsr     _ch395_get_int_status_sn
+    jsr     ch395_get_int_status_sn
 
     and     #CH395_SINT_STAT_CONNECT
     cmp     #CH395_SINT_STAT_CONNECT ; Success

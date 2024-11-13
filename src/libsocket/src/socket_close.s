@@ -2,6 +2,10 @@
 
 SOCKET_CLOSE_DEBUG=1
 
+.import ch395_close_socket_sn
+.import ch395_get_cmd_status
+.import ch395_get_socket_status_sn
+
 .proc socket_close
     lda     #$00
     sta     socket_state,x
@@ -26,15 +30,15 @@ SOCKET_CLOSE_DEBUG=1
 
     ; Close socket
     txa
-    jsr     _ch395_close_socket_sn
+    jsr     ch395_close_socket_sn
 
 .ifdef SOCKET_CLOSE_DEBUG
     print str_closing_socket_cmd
-    jsr     _ch395_get_cmd_status
+    jsr     ch395_get_cmd_status
     print_int , 2, 2
     crlf
     print   str_closing_socket_status
-    jsr     _ch395_get_socket_status_sn
+    jsr     ch395_get_socket_status_sn
     print_int , 2, 2
     crlf
 .endif

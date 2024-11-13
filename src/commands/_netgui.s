@@ -4,6 +4,8 @@ NETGUI_POSITION_COMMAND_LINE    = ($bb80+4*40+1)
 FROM_TWILIGHTE_SETUP = 0
 FROM_COMMAND_LINE    = 1
 
+.import ch395_get_mac_adress
+
 .proc _netgui
     jsr     _clrscr_text
     jsr     _netgui_title
@@ -143,7 +145,7 @@ display_infos:
 
     lda     #<mac_address_str
     ldx     #>mac_address_str
-    jsr     _ch395_get_mac_adress
+    jsr     ch395_get_mac_adress
 
     ldy     netgui_savey
 
@@ -180,15 +182,12 @@ skip_double_dot:
 
     rts
 
-
-
 displayParamBinToStr:
     stx     ip_to_read+2
     sta     ip_to_read+1
     iny
     lda     HRS2+1
     sta     TR5+1
-
 
     lda     HRS2
     sta     save_HRS2
@@ -197,6 +196,7 @@ displayParamBinToStr:
     adc     TR5
     bcc     noinc2
     inc     TR5+1
+
 noinc2:
     sta     TR5
     sta     save_HRS2
@@ -224,6 +224,7 @@ ip_to_read:
     adc     TR5
     bcc     @do_not_inc_3
     inc     TR5
+
 @do_not_inc_3:
     sta     TR5
 
@@ -250,6 +251,7 @@ ip_to_read:
     bne     L1
 @out:
     rts
+
 save_HRS2:
     .res 1
 
@@ -270,9 +272,7 @@ read_param:
     bne     read_param
 
 exit_param:
-
     rts
-
 
 printToFirmDisplay:
     sta     HRS1
@@ -295,24 +295,32 @@ update_pos_gui:
     adc     #$28
     bcc     no_inc
     inc     HRS2+1
+
 no_inc:
     sta     HRS2
     rts
 
 check_box:
     .asciiz "Yes"
+
 str_dhcp:
     .asciiz "DHCP        :"
+
 str_dns_from_dhcp:
     .asciiz "Dns From DHCP :"
+
 str_IP:
     .asciiz "IP          :"
+
 str_dns_server:
     .asciiz "Dns server  :"
+
 str_gateway:
     .asciiz "Gateway     :"
+
 str_mac_adress:
     .asciiz "Mac address :"
+
 saveX:
     .res 1
 .endproc

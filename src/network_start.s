@@ -1,4 +1,14 @@
 
+.import ch395_check_exist
+.import ch395_set_fun_para
+.import ch395_init
+.import ch395_get_cmd_status
+.import ch395_reset_all
+.import ch395_get_phy_status
+.import ch395_get_ip_inf
+.import ch395_dhcp_enable
+.import ch395_get_glob_int_status
+
 .proc network_start
     jsr     init_bank
     print   str_starting_network
@@ -14,7 +24,7 @@
     ldy     #$00
 
 @try_to_find_ch395:
-    jsr     _ch395_check_exist
+    jsr     ch395_check_exist
     cmp     #$AA
     beq     @ch395_found
     dey
@@ -26,9 +36,9 @@
 @ch395_found:
     ; Set autoclose socket :
     lda     #CH395_FUN_PARA_FLAG_SOCKET_CLOSE
-    jsr     _ch395_set_fun_para
+    jsr     ch395_set_fun_para
     ; Starting stack
-    jsr     _ch395_init
+    jsr     ch395_init
 
     ; Waiting for stack ...
     ; If stack does not answer after the counters in X and Y, then we displays a message, and we reset the chip
@@ -38,7 +48,7 @@
     ldx     #NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT
 
 @loop:
-    jsr     _ch395_get_cmd_status
+    jsr     ch395_get_cmd_status
     cmp     #$00
     beq     @check_cable
 
@@ -56,7 +66,7 @@
     print   str_impossible_to_start_stack
 
 
-    jsr     _ch395_reset_all ; Reset the chip, in that case, if chip is in unstable state, we can restart again network
+    jsr     ch395_reset_all ; Reset the chip, in that case, if chip is in unstable state, we can restart again network
 
     ; Error
     rts
@@ -64,7 +74,7 @@
 @ch395_not_found:
     print   str_nok
     print   str_chip_network_not_found
-    jsr     _ch395_reset_all
+    jsr     ch395_reset_all
     rts
 
 @check_cable:
@@ -87,7 +97,7 @@
 @check_cable_disconnected:
     dex
     beq     @dec_y_temp
-    jsr     _ch395_get_phy_status
+    jsr     ch395_get_phy_status
     cmp     #CH395_PHY_DISCONN
     beq     @check_cable_disconnected
 
@@ -99,10 +109,10 @@
     ; Checking if we have an ipadress already
 
     ; Get internal ip address and store it in ip_str
-
+    ;; FIXME Tester le status du dhcp pour voir s'il a déjà démarrer, pour éviter de le démarrer déjà
     lda     #<ip_str
     ldx     #>ip_str
-    jsr     _ch395_get_ip_inf
+    jsr     ch395_get_ip_inf
 
     ; is the first digit of the ip equal to 0 ? If yes start dhcp, because it means that dhcp is not started yet or was wrong
     lda     ip_str
@@ -112,11 +122,11 @@
 
 
     lda     #CH395_DHCP_ENABLE_VAL
-    jsr     _ch395_dhcp_enable
+    jsr     ch395_dhcp_enable
 
     ; Waiting for dhcp
 @L2:
-    jsr     _ch395_get_glob_int_status
+    jsr     ch395_get_glob_int_status
     and     #GINT_STAT_DHCP
     cmp     #GINT_STAT_DHCP
     bne     @L2

@@ -1,4 +1,35 @@
 
+
+.import ch395_check_exist
+.import ch395_get_ic_ver
+.import ch395_get_phy_status
+.import ch395_init
+.import ch395_get_cmd_status
+.import ch395_reset_all
+.import ch395_dhcp_enable
+.import ch395_get_glob_int_status
+.import ch395_get_ip_inf
+.import ch395_get_mac_adress
+.import ch395_set_proto_type_sn
+.import ch395_set_ip_addr_sn
+.import ch395_set_sour_port_sn
+.import ch395_set_des_port_sn
+.import ch395_open_socket_sn
+.import ch395_tcp_connect_sn
+.import ch395_tcp_listen_sn
+.import ch395_write_send_buf_sn
+.import ch395_get_recv_len_sn
+.import ch395_read_recv_buf_sn
+.import ch395_close_socket_sn
+.import ch395_clear_recv_buf_sn
+.import ch395_get_dhcp_status
+.import ch395_get_remot_ipp_sn
+.import ch395_set_fun_para
+.import ch395_tcp_disconnect_sn
+.import ch395_set_ipraw_pro_sn
+.import ch395_get_int_status_sn
+.import ch395_get_socket_status_sn
+
 .include   "../dependencies/orix-sdk/macros/SDK.mac"
 ; .include   "../dependencies/orix-sdk/macros/SDK_conio.mac"
 ; .include   "../dependencies/orix-sdk/macros/SDK_file.mac"
@@ -51,34 +82,6 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 
 ; include ch395
 
-.include "../dependencies/ch395-lib/src/6502/_ch395_check_exist.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_ic_ver.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_phy_status.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_init.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_cmd_status.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_reset_all.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_dhcp_enable.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_glob_int_status.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_ip_inf.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_mac_adress.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_proto_type_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_ip_addr_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_sour_port_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_des_port_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_open_socket_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_tcp_connect_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_tcp_listen_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_write_send_buf_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_recv_len_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_read_recv_buf_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_close_socket_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_clear_recv_buf_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_dhcp_status.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_remot_ipp_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_fun_para.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_tcp_disconnect_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_ipraw_pro_sn.s"
-
 
 ; Libsocket
 
@@ -104,8 +107,7 @@ str_oom:
 str_no_networking:
     .byte "Network is not started",$0D,$0A,$00
 ; Socket
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_int_status_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_socket_status_sn.s"
+
 
 .include "commands/_curl.s"
 .include "commands/_netstat.s"

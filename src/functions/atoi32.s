@@ -107,22 +107,22 @@ sfac     = pfac+s_fac           ;secondary accumulator
 .proc atoi32
 ;
 strbin:
-       stx ptr01             ;save string pointer LSB
-         sty ptr01+1           ;save string pointer MSB
-         lda #0
-         ldx #s_fac-1          ;accumulator size
+    stx ptr01             ;save string pointer LSB
+    sty ptr01+1           ;save string pointer MSB
+    lda #0
+    ldx #s_fac-1          ;accumulator size
 ;
 strbin01:
-     sta pfac,x            ;clear
-         dex
-         bpl strbin01
+    sta pfac,x            ;clear
+    dex
+    bpl strbin01
 ;
 ;	------------------------
 ;	process radix if present
 ;	------------------------
 ;
-         tay                   ;starting string index
-         clc                   ;assume no error for now
+    tay                   ;starting string index
+    clc                   ;assume no error for now
          lda (ptr01),y         ;get a char
          bne strbin02
 ;

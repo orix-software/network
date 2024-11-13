@@ -1,15 +1,10 @@
-
-
-
 .define curl_buffer_size_main_memory 4096
 
-
-curl_debug_out=0
+curl_debug_out = 0
 
 .include "../libcurl/include/curl.inc"
 
 .proc _curl
-
     curl_main_argsv      := userzp    ; 2 bytes
     curl_main_argsc      := userzp+2  ; 1 byte
     curl_ip_dest         := userzp+3  ; 4 bytes
@@ -18,7 +13,6 @@ curl_debug_out=0
     curl_current_ptr_arg := userzp+11 ; 2 bytes
     curl_bkp_offset_src  := userzp+13 ; 1 byte
     curl_bkp_offset_dest := userzp+14 ; 1 byte
-
 
     lda     stack_ip_started_flag
     bne     @start
@@ -32,9 +26,6 @@ curl_debug_out=0
 
 @start:
     ; get arg
-
-    XMAINARGS = $2C
-    XGETARGV  = $2E
 
     lda     #$00 ; return args with cut
 

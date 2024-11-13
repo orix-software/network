@@ -7,6 +7,11 @@
 ; Timemout  => (#ETIMEDOUT)
 ; OK  => (#EOK) - A and X contains the length
 
+.import ch395_get_int_status_sn
+.import ch395_get_glob_int_status
+.import ch395_get_recv_len_sn
+.import ch395_read_recv_buf_sn
+
 .proc socket_recv
     ;socket_test
     stx     save_socket_id
@@ -25,7 +30,7 @@
 @read_bytes_test:
     stx     save_x
 
-    jsr     _ch395_get_glob_int_status
+    jsr     ch395_get_glob_int_status
 
     and     socket_test
     cmp     socket_test
@@ -69,7 +74,7 @@
 
 @read_buffer:
     lda     save_socket_id                  ; Set socket
-    jsr     _ch395_get_int_status_sn        ; Get global IRQ
+    jsr     ch395_get_int_status_sn        ; Get global IRQ
 
     and     #CH395_SINT_STAT_RECV           ; Do we received something ?
     cmp     #CH395_SINT_STAT_RECV
@@ -85,7 +90,7 @@
 
 @read_buffer_here:
     lda     save_socket_id ; socket 0
-    jsr     _ch395_get_recv_len_sn
+    jsr     ch395_get_recv_len_sn
 
 @store:
     cmp     #$00
@@ -114,7 +119,7 @@
     ldy     length_receveived
 
     lda     save_socket_id ; socket 0
-    jsr     _ch395_read_recv_buf_sn
+    jsr     ch395_read_recv_buf_sn
 
     lda     length_receveived
     ldx     length_receveived+1

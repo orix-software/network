@@ -1,3 +1,8 @@
+.import ch395_clear_recv_buf_sn
+.import ch395_set_sour_port_sn
+.import ch395_set_des_port_sn
+.import ch395_set_ip_addr_sn
+
 .proc _videotx
     videotex_main_argsv     := userzp ; 2 bytes
     videotex_main_argsc     := userzp+2
@@ -5,6 +10,7 @@
     videotex_ptr1           := userzp+7 ; 2 bytes
     videotex_ip_byte        := userzp+11 ; 4 bytes
     videotex_dest_port_byte := userzp+15 ; 4 bytes
+
 
     lda     #$00
     ldx     #AF_INET
@@ -176,8 +182,9 @@
     jsr     socket_recv
 
 
+
     lda     current_socket
-    jsr     _ch395_clear_recv_buf_sn
+    jsr     ch395_clear_recv_buf_sn
 
     ldx     current_socket
     jsr     socket_close

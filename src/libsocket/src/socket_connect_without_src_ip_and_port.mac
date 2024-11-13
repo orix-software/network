@@ -3,7 +3,7 @@
     ldy     #<ip_dest
     ldx     #>ip_dest
 
-    jsr     _ch395_set_ip_addr_sn
+    jsr     ch395_set_ip_addr_sn
     pla
     jsr     socket_open_test
 .endmacro

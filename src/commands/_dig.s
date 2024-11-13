@@ -5,10 +5,6 @@
 .define TYPE_A     1
 
 .proc _dig
-
-    XMAINARGS = $2C
-    XGETARGV  = $2E
-
     save_argc := userzp
     save_argv := userzp+2
     savex     := userzp+3

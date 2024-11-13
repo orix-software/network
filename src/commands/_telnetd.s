@@ -1,9 +1,20 @@
 .define telnet_size_buffer 100
 .define MAX_LENGTH_TELNETD_COMMAND 100
 
+.import ch395_get_int_status_sn
+.import ch395_get_socket_status_sn
+.import ch395_write_send_buf_sn
+.import ch395_read_recv_buf_sn
+.import ch395_get_recv_len_sn
+.import ch395_close_socket_sn
+.import ch395_get_remot_ipp_sn
+
+.include "ch395.inc"
+
 .proc _telnetd
 
     telnetd_length_recv := userzp ; 2 bytes
+
     lda     stack_ip_started_flag
     bne     @start
 
@@ -20,34 +31,22 @@
 
     malloc 100, ptr3
 
-    ; lda     #TELNET_SOCKET_ID ; socket 0
-    ; jsr     _ch395_close_socket_sn
-
+g
     SOCKET AF_INET, SOCK_STREAM, 0
     sta     current_socket
 
     print   str_waiting_for_client
 
     BIND current_socket, 23
-
     ACCEPT current_socket
 
-
-; @wait_connection:
-
-;     lda     current_socket ; socket 0
-;     jsr     _ch395_get_int_status_sn
-
-;     and     #CH395_SINT_STAT_CONNECT
-;     cmp     #CH395_SINT_STAT_CONNECT ; Success
-;     bne     @wait_connection
-
     print   str_connexion_from
+
     ldx     #>@remote_ip_info
     ldy     #<@remote_ip_info
 
     lda     current_socket
-    jsr     _ch395_get_remot_ipp_sn
+    jsr     ch395_get_remot_ipp_sn
 
     ; Displays remote ip
     ldx     #$00
@@ -96,7 +95,7 @@
     print   @str_listening
     crlf
     lda     current_socket
-    jsr     _ch395_get_socket_status_sn
+    jsr     ch395_get_socket_status_sn
     cpx     #CH395_TCP_ESTABLISHED
     bne     @problem_not_established
 
@@ -128,19 +127,6 @@
     rts
 
 
-; @waiting_for_login_output:
-;     lda     current_socket ; socket 0
-;     jsr     _ch395_get_int_status_sn
-;     and     #CH395_SINT_STAT_SENBUF_FREE
-;     cmp     #CH395_SINT_STAT_SENBUF_FREE
-;     bne     @waiting_for_login_output
-
-; @waiting_for_login:
-;     jsr     @read_telnet_socket  ; read login
-;     cmp     #$00
-;     beq     @exit
-;     cmp     #$01
-    ;beq     @login_inserted
 
 
     ; Copy login inserted
@@ -286,14 +272,14 @@
 @close_socket:
     ; Close socket
     lda     current_socket
-    jsr     _ch395_close_socket_sn
+    jsr     ch395_close_socket_sn
     lda     #$00 ; Send exit value
     rts
 
     ; exit
 @no_ctrl:
     lda     current_socket ; socket 0
-    jsr     _ch395_get_recv_len_sn
+    jsr     ch395_get_recv_len_sn
     cmp     #$00
     beq     @read_telnet_socket
 
@@ -311,7 +297,7 @@
     ldx     #>telnet_size_buffer
     ldy     #<telnet_size_buffer
 
-    jsr     _ch395_read_recv_buf_sn
+    jsr     ch395_read_recv_buf_sn
 
     lda     #$01 ; Normal execution
     rts
@@ -324,11 +310,11 @@
     stx     ptr1
     ldy     #<2
     ldx     #>2
-    jsr     _ch395_write_send_buf_sn
+    jsr     ch395_write_send_buf_sn
 
 @waiting_for_prompt_output:
     lda     current_socket ; socket 0
-    jsr     _ch395_get_int_status_sn
+    jsr     ch395_get_int_status_sn
     and     #CH395_SINT_STAT_SEND_OK
     cmp     #CH395_SINT_STAT_SEND_OK
     bne     @waiting_for_prompt_output

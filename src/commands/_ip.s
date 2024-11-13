@@ -2,12 +2,7 @@
 
     ip_main_argsv := userzp ; 2 bytes
     ip_main_argsc := userzp+2
-
-    ip_main_ptr1 := userzp+4
-
-
-    XMAINARGS = $2C
-    XGETARGV = $2E
+    ip_main_ptr1  := userzp+4
 
     initmainargs ip_main_argsv, ip_main_argsc, 0
 

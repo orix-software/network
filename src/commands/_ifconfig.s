@@ -1,3 +1,6 @@
+.import ch395_get_mac_adress
+.import ch395_get_ip_inf
+
 .proc _ifconfig
 
     lda     stack_ip_started_flag
@@ -6,7 +9,7 @@
     print   ifconfig_header
     lda     #<mac_address_str
     ldx     #>mac_address_str
-    jsr     _ch395_get_mac_adress
+    jsr     ch395_get_mac_adress
 
     ldx     #$00
 
@@ -37,7 +40,7 @@
 
     lda     #<ip_str
     ldx     #>ip_str
-    jsr     _ch395_get_ip_inf
+    jsr     ch395_get_ip_inf
 
     ldx     #$00
 

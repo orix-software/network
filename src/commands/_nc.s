@@ -10,10 +10,6 @@
     nc_dest_port_byte := userzp+15 ; 2 bytes
     nc_length_arg     := userzp+17 ; 4 bytes
 
-    XMAINARGS = $2C
-    XGETARGV = $2E
-
-
     initmainargs nc_main_argsv, nc_main_argsc, 0
 
     getmainarg #1, (nc_main_argsv)
@@ -83,12 +79,11 @@
     sta     nc_ip_byte+3
     jsr     nc_debug
 
+    ; FIXME macro
     ldx     #$03 ; get host
     lda     nc_main_argsv
     ldy     nc_main_argsv+1
-
     BRK_KERNEL XGETARGV
-
 
     sta     nc_ptr1
     sty     nc_ptr1+1

@@ -1,3 +1,6 @@
+.import ch395_get_remot_ipp_sn
+.import ch395_get_socket_status_sn
+
 .proc _netstat
     print   netstat_header
 
@@ -7,7 +10,7 @@
     sty     savey ; Contains current socket
 
     lda     savey                        ; Get socket
-    jsr     _ch395_get_socket_status_sn  ; Get Socket status
+    jsr     ch395_get_socket_status_sn  ; Get Socket status
     cmp     #CH395_SOCKET_CLOSED
     beq     @next_socket
     stx     save                         ; save tcp state
@@ -47,7 +50,7 @@
     lda     savey
     ldx     #<ip_dest
     ldy     #>ip_dest
-    jsr     _ch395_get_remot_ipp_sn
+    jsr     ch395_get_remot_ipp_sn
     jsr     @display_ip
 
 

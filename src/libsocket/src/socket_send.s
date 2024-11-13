@@ -1,3 +1,6 @@
+.import ch395_write_send_buf_sn
+.import ch395_get_int_status_sn
+
 .proc socket_send
 
 ; Input :
@@ -16,7 +19,7 @@
     ldy     RES
     ldx     RES+1
     lda     save_socket_id ; socket 0
-    jsr     _ch395_write_send_buf_sn
+    jsr     ch395_write_send_buf_sn
 
     ldx     #$00
 
@@ -24,7 +27,7 @@
     stx     save_x
 
     lda     save_socket_id ; socket 0
-    jsr     _ch395_get_int_status_sn
+    jsr     ch395_get_int_status_sn
 
     and     #CH395_SINT_STAT_SENBUF_FREE
     cmp     #CH395_SINT_STAT_SENBUF_FREE

@@ -2,7 +2,8 @@
 
 ; ipraw icmp/ping
 ; socket(AF_INET,SOCK_RAW,0)
-
+.import ch395_set_proto_type_sn
+.import ch395_set_ipraw_pro_sn
 
 ; A = 0
 ; Y SOCK_STREAM/SOCK_DGRAM/CH395_PROTO_TYPE_IP_RAW
@@ -74,15 +75,15 @@ socketfound:
     beq     @not_ip_raw
 
 
+
 @not_ip_raw:
     ldx     tmp_protocol
-    jsr     _ch395_set_proto_type_sn
+    jsr     ch395_set_proto_type_sn
     jmp     @exit_socket
 
     ; At this step A=id_socket
     ldx     #CH395_PROTO_TYPE_IP_RAW
-    jsr     _ch395_set_ipraw_pro_sn
-
+    jsr     ch395_set_ipraw_pro_sn
 
 
 @exit_socket:
