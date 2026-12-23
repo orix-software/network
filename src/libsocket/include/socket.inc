@@ -1,9 +1,10 @@
 
 SOCK_STREAM = CH395_PROTO_TYPE_TCP		; stream (connection) socket
-SOCK_DGRAM	= CH395_PROTO_TYPE_UDP		; datagram (conn.less) socket
+SOCK_DGRAM  = CH395_PROTO_TYPE_UDP		; datagram (conn.less) socket
+SOCK_RAW    = CH395_PROTO_TYPE_IP_RAW
 
 INVALID_SOCKET = 255
-SOCKET_ERROR =  254
+SOCKET_ERROR   =  254
 
 ; https://www.cisco.com/c/en/us/td/docs/ios/sw_upgrades/interlink/r2_0/unpremsg/mucsock.html
 
@@ -26,14 +27,14 @@ AF_INET		= 2	   ;
 ;ECONNABORTED 53 Software caused connection
 ;ECONNRESET 54 Connection reset by peer
 ;ENOBUFS 55  No buffer space available
-EISCONN = 56 ; Socket is already connected
-ENOTCONN = 57 ;Socket is not connected
+EISCONN      = 56 ; Socket is already connected
+ENOTCONN     = 57 ;Socket is not connected
 ;ESHUTDOWN 58 Can't send after shutdown
 ;ETOOMANYREFS  59 Too many references
-;ETIMEDOUT 60 Connection timed out
-ECONNREFUSED=61 ;Connection refused
+ETIMEDOUT    = 60 ; Connection timed out
+ECONNREFUSED = 61 ;Connection refused
 ;EHOSTUNREACH 65 No route to host
-EISBUSY = 100 ; Socket busy
+
 
 .struct _SOCKET
       type           .byte

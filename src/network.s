@@ -1,10 +1,58 @@
-.include   "../dependencies/orix-sdk/macros/SDK.mac"
-;.include   "../libs/usr/arch/include/twil.inc"
+.import ch395_check_exist
+.import ch395_get_ic_ver
+.import ch395_get_phy_status
+.import ch395_init
+.import ch395_get_cmd_status
+.import ch395_reset_all
+.import ch395_dhcp_enable
+.import ch395_get_glob_int_status
+.import ch395_get_ip_inf
+.import ch395_get_mac_adress
+.import ch395_set_proto_type_sn
+.import ch395_set_ip_addr_sn
+.import ch395_set_sour_port_sn
+.import ch395_set_des_port_sn
+.import ch395_open_socket_sn
+.import ch395_tcp_connect_sn
+.import ch395_tcp_listen_sn
+.import ch395_write_send_buf_sn
+.import ch395_get_recv_len_sn
+.import ch395_read_recv_buf_sn
+.import ch395_close_socket_sn
+.import ch395_clear_recv_buf_sn
+.import ch395_get_dhcp_status
+.import ch395_get_remot_ipp_sn
+.import ch395_set_fun_para
+.import ch395_tcp_disconnect_sn
+.import ch395_set_ipraw_pro_sn
+.import ch395_get_int_status_sn
+.import ch395_get_socket_status_sn
 
+.import _dig
+.import _ping
+.import _ifcfg
+.import _ip
+.import _netchk
+.import _setmac
+.import _at
+.export version
 
+; Zero page of the libraries (segment ZEROPAGE, netdblib 2027.2 : 10 bytes). rom.cfg starts it at
+; __ZPSTART__ (weak symbol, $00 by default : RES...). The commands use userzp ($80) to userzp + 35
+; (ping, print_dec8) : the libraries get the bytes after.
+.export __ZPSTART__ : absolute = $A4
 
+; ch395.inc must be included before socket.inc (socketlib : SOCK_xxx = CH395_PROTO_TYPE_xxx)
+.include "ch395.inc"
+.include "socket.inc"
 
-;.define FROM_ASSEMBLY  ; For CH395 lib
+.import network_start
+
+.include "macros/rom_cmd.mac"
+
+.include   "SDK.mac"
+.include   "types.mac"
+
 
 .include   "telestrat.inc"
 .include   "fcntl.inc"
@@ -12,21 +60,19 @@
 .include   "errno.inc"              ; from cc65
 
 
-.macro  BRK_KERNEL   value
-        .byte $00,value
-.endmacro
 
-FROM_ASSEMBLY    = 0
+FROM_ASSEMBLY    = 0 ; For CH395 lib
 
-userzp := $80
+libzp          := $D0
+
+ptr1_resolv    := libzp
+ptr2_resolv    := libzp+2
 
 ;.exportzp
-ptr1 := $80
-ptr2 := $82
-ptr3 := $84
+ptr1           := $80
+ptr2           := $82
+ptr3           := $84
 
-NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT = 255
-NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 
 
 
@@ -43,208 +89,39 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 ; $c009
     ;jmp     _gui_network
 
-.proc network_start
-    jsr     init_bank
-    lda     #<str_starting_network
-    ldy     #>str_starting_network
-    BRK_KERNEL XWSTR0
 
-    lda     #<version
-    ldy     #>version
-    BRK_KERNEL XWSTR0
+; Must be the first command : it is launched by the kernel when Orix boots (autostart, see below)
+add_command "netchk", _netchk
+add_command "dig", _dig
+add_command "ping", _ping
+add_command "ifcfg", _ifcfg
+add_command "ip", _ip
+add_command "setmac", _setmac
+add_command "at", _at
 
-    lda     #' '
-    BRK_KERNEL XWR0
+;.include "network_start.s"
 
-    ; We try to find the ch395 256 times because sometimes data_port is sending buffer data
-    ldx     #$00
-    ldy     #$00
-@try_to_find_ch395:
-    jsr     _ch395_check_exist
-    cmp     #$AA
-    beq     @ch395_found
-    dey
-    bne     @try_to_find_ch395
-    dex
-    bne     @try_to_find_ch395
-    beq     @ch395_not_found
-
-@ch395_found:
-    ; Set autoclose socket :
-    lda     #CH395_FUN_PARA_FLAG_SOCKET_CLOSE
-    jsr     _ch395_set_fun_para
-    ; Starting stack
-    jsr     _ch395_init
-
-    ; Waiting for stack ...
-    ; If stack does not answer after the counters in X and Y, then we displays a message, and we reset the chip
-    ldy     #NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT
-
-@start_init:
-    ldx     #NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT
-@loop:
-    jsr     _ch395_get_cmd_status
-    cmp     #$00
-    beq     @check_cable
-
-@next_check:
-
-    dex
-    bne     @loop
-
-    dey
-    bne     @loop
-
-
-    ; Set that stack of CH395 is not initialized
-    lda     #$00
-    sta     stack_ip_started_flag
-
-    lda     #<str_impossible_to_start_stack
-    ldy     #>str_impossible_to_start_stack
-    BRK_KERNEL XWSTR0
-
-    jsr     _ch395_reset_all ; Reset the chip, in that case, if chip is in unstable state, we can restart again network
-
-    ; Error
-    rts
-
-@ch395_not_found:
-    lda     #<str_chip_network_not_found
-    ldy     #>str_chip_network_not_found
-    BRK_KERNEL XWSTR0
-    jsr     _ch395_reset_all
-    rts
-
-
-@check_cable:
-
-
-    lda     #<str_ok
-    ldy     #>str_ok
-    BRK_KERNEL XWSTR0
-
-    lda     #$01
-    sta     stack_ip_started_flag
-
-    BRK_KERNEL XCRLF
-
-; Checking cable. X and Y are used to add tempo, because after stack is initialized, register for checking cable is not updated instantly, that is why, it needs to be checked with some counters
-
-    lda     #<str_checking_cable
-    ldy     #>str_checking_cable
-    BRK_KERNEL XWSTR0
-    ldy     #NETWORK_NUMBER_OF_TRY_FOR_CABLE
-@restart_check_cable:
-    ldx     #NETWORK_NUMBER_OF_TRY_FOR_CABLE
-@check_cable_disconnected:
-    dex
-    beq     @dec_y_temp
-    jsr     _ch395_get_phy_status
-    cmp     #CH395_PHY_DISCONN
-    beq     @check_cable_disconnected
-
-    lda     #<str_ok
-    ldy     #>str_ok
-    BRK_KERNEL XWSTR0
-
-    BRK_KERNEL XCRLF
-
-    ; Checking if we have an ipadress already
-
-    ; Get internal ip address and store it in ip_str
-    lda     #<ip_str
-    ldx     #>ip_str
-    jsr     _ch395_get_ip_inf
-
-    ; is the first digit of the ip equal to 0 ? If yes start dhcp, because it means that dhcp is not started yet or was wrong
-    lda     ip_str
-    bne     @dhcp_started
-
-    lda     #<str_starting_dhcp
-    ldy     #>str_starting_dhcp
-    BRK_KERNEL XWSTR0
-
-    lda     #CH395_DHCP_ENABLE_VAL
-    jsr     _ch395_dhcp_enable
-
-    ; Waiting for dhcp
-@L2:
-    jsr     _ch395_get_glob_int_status
-    and     #GINT_STAT_DHCP
-    cmp     #GINT_STAT_DHCP
-    bne     @L2
-
-@dhcp_enabled:
-    lda     #<str_ok
-    ldy     #>str_ok
-    BRK_KERNEL XWSTR0
-
-    BRK_KERNEL XCRLF
-@dhcp_started:
-
-    rts
-@dec_y_temp:
-    dey
-    bne    @restart_check_cable
-    beq    @cable_disconnected
-
-
-@cable_disconnected:
-    lda     #<str_nok
-    ldy     #>str_nok
-    BRK_KERNEL XWSTR0
-    lda     #<str_cable_disconnected
-    ldy     #>str_cable_disconnected
-    BRK_KERNEL XWSTR0
-    ;jsr     _ch395_reset_all
-    rts
-.endproc
 
 ; include ch395
-
-.include "../dependencies/ch395-lib/src/6502/_ch395_check_exist.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_ic_ver.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_phy_status.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_init.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_cmd_status.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_reset_all.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_dhcp_enable.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_glob_int_status.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_ip_inf.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_mac_adress.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_proto_type_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_ip_addr_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_sour_port_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_des_port_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_open_socket_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_tcp_connect_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_tcp_listen_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_write_send_buf_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_recv_len_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_read_recv_buf_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_close_socket_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_clear_recv_buf_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_dhcp_status.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_remot_ipp_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_set_fun_para.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_tcp_disconnect_sn.s"
 
 
 ; Libsocket
 
-.include "libsocket/include/socket.inc"
-.include "libsocket/src/socket.s"
-.include "libsocket/src/socket_close.s"
-.include "libsocket/src/socket_send.s"
-.include "libsocket/src/socket_recv.s"
-.include "libsocket/src/socket_connect.mac"
-.include "libsocket/src/socket_open_test.s"
+; .include "libsocket/include/socket.inc"
+; .include "libsocket/src/bind.s"
+; .include "libsocket/src/socket.s"
+; .include "libsocket/src/socket_close.s"
+; .include "libsocket/src/socket_send.s"
+; .include "libsocket/src/socket_recv.s"
+; .include "libsocket/src/socket.mac"
+; .include "libsocket/src/socket_connect.mac"
+; .include "libsocket/src/socket_connect_without_src_ip_and_port.mac"
+; .include "libsocket/src/socket_open_test.s"
 
-
-; libnetdb
-.include "libnetdb/src/gethostbyname.s"
-
+; ; libnetdb
+; .include "libnetdb/src/dns_resolv_host.s"
+; .include "libnetdb/src/gethostbyname.s"
+; .include "libnetdb/src/netdberror.s"
 
 str_oom:
     .asciiz "OOM"
@@ -252,44 +129,39 @@ str_oom:
 str_no_networking:
     .byte "Network is not started",$0D,$0A,$00
 ; Socket
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_int_status_sn.s"
-.include "../dependencies/ch395-lib/src/6502/_ch395_get_socket_status_sn.s"
+
+; Autostart : "AS" in $FFF1-$FFF2, the kernel launches the first command of the bank (netchk)
+; before the shell (kernel : docs/autostart.md). $0000 : no autostart
+NETWORK_AUTOSTART = 'A' + 'S' * 256
+
+set_orix_vectors $01, NETWORK_AUTOSTART, "Network 2026.4"
+set_cpu_vectors network_start, network_start, IRQVECTOR
 
 
-.include "commands/_curl.s"
-.include "commands/_netstat.s"
-.include "commands/_telnetd.s"
-.include "commands/_ifconfig.s"
-.include "commands/_ndebug.s"
-.include "commands/_dig.s"
-.include "commands/_ifdown.s"
-.include "commands/_resvctl.s"
-.include "commands/_nc.s"
-.include "commands/_ping.s"
-.include "commands/_ip.s"
-.include "commands/_videotx.s"
-.include "commands/_netgui.s"
+
+; .include "commands/_curl.s"
+; .include "commands/_netstat.s"
+; .include "commands/_telnetd.s"
+; .include "commands/_ndebug.s"
+; .include "commands/_dig.s"
+; .include "commands/_ifdown.s"
+; .include "commands/_resvctl.s"
+; .include "commands/_nc.s"
+; .include "commands/_ping.s"
+; .include "commands/_ip.s"
+; .include "commands/_videotx.s"
+; .include "commands/_netgui.s"
 
 
 ;.include "functions/resolver.s"
-.include "functions/ipstring_to_integer.s"
+; .include "functions/ipstring_to_integer.s"
+; .include "functions/is_a_host.s"
+; .include "functions/atoi32.s"
 
-.include "config.s"
+; .include "config.s"
 
-.include "functions/_socketclose.s"
-.include "functions/_connect.s"
+; .include "functions/_socketclose.s"
 
-
-.proc init_bank
-    ldx     #$00
-    lda     #$00
-@loop:
-    sta     socket_state,x
-    inx
-    cpx     #NETWORK_MAX_SOCKET
-    bne     @loop
-    rts
-.endproc
 
 ; A and Y contains ptr of ip
 .proc   init_ip_sn
@@ -304,6 +176,7 @@ str_no_networking:
     asl
     tay
     ldx     #$00
+
 __modify:
     lda     $dead,x
     sta     conntrack_ip,y
@@ -316,14 +189,12 @@ __modify:
 .endproc
 
 
-
-
-
-
 conntrack_ip:
     .res 4*NETWORK_MAX_SOCKET
+
 conntrack_dest_port:
     .res NETWORK_MAX_SOCKET
+
 conntrack_src_port:
     .res NETWORK_MAX_SOCKET
 
@@ -333,31 +204,22 @@ socket_proto:
 
 str_socket_busy:
     .byte $0D,$0A,"Socket busy",$0D,$0A,$00
+
 str_socket_use:
     .byte $0D,$0A,"Socket still used",$0D,$0A,0
-str_starting_network:
-    .byte $0D,$0A,"Starting network ",0
-str_starting_dhcp:
-    .byte "Starting DHCP",0
-str_checking_cable:
-    .byte "Checking cable",0
-str_chip_network_not_found:
-    .byte "Network chip not found ...",$0D,$0A,0
-str_cable_disconnected:
-    .byte $0D,$0A,"Error : Cable disconnected ...",$0D,$0A,0
-str_impossible_to_start_stack:
-    .byte "Error : Impossible to start stack ...",$0D,$0A,0
 
-str_ok:
-   .byte $82,"[OK]",$0D,0
-str_nok:
-   .byte $81,"[FAILED]",$0D,0
+
+str_space_10:
+    .byte "          ",0
+
+
 
 str_busy:
     .byte "Busy.",$0D,$0A,0
 
 command0_str:
     .asciiz "netstat"
+
 command1_str:
     .asciiz "curl"
 command2_str:
@@ -371,6 +233,7 @@ command5_str:
     .asciiz "dig"
 command6_str:
     .asciiz "ifdown"
+
 command7_str:
     .asciiz "resvctl"
 command8_str:
@@ -382,7 +245,7 @@ command10_str:
 command11_str:
     .asciiz "v"
 command12_str:
-    .asciiz "netgui"
+    .asciiz "netcnf"
 
 commands_text:
     .addr command0_str
@@ -399,67 +262,70 @@ commands_text:
     .addr command11_str
     .addr command12_str
 
-commands_address:
-    .addr _netstat
-    .addr _curl
-    .addr _telnetd
-    .addr _ifconfig
-    .addr _dig
-    .addr _ifdown
-    .addr _resvctl
-    .addr _nc
-    .addr _ping
-    .addr _ip
-    .addr _videotx
-    .addr _netgui
+; commands_address:
+;     .addr _netstat
+;     .addr _curl
+;     .addr _telnetd
+;     .addr _ifconfig
+;     .addr _dig
+;     .addr _ifdown
+;     .addr _resvctl
+;     .addr _nc
+;     .addr _ping
+;     .addr _ip
+;     .addr _videotx
+;     .addr _netgui
 
 commands_version:
         .ASCIIZ "0.0.1"
 
 rom_signature:
 	.byte   "Network " ; Space must be present
+
 version:
-    .asciiz "v2022.3"
+    .asciiz "v2026.4"
+
+
 
 ; ----------------------------------------------------------------------------
 ; Copyrights address
 
-        .res $FFF0-*
-        .org $FFF0
-; $fff0
-; $00 : empty ROM
-; $01 : command ROM
-; $02 : TMPFS
-; $03 : Drivers
-; $04 : filesystem drivers
-type_of_rom:
-    .byt $01
-; $fff1
-parse_vector:
-        .byt $00,$00
-; fff3
-adress_commands:
-        .addr commands_address   
-; fff5
-list_commands:
-        .addr command0_str
-; $fff7
-number_of_commands:
-        .byt 12
-signature_address:
-        .word   rom_signature
+;     .res $FFF0-*
+;     .org $FFF0
+; ; $fff0
+; ; $00 : empty ROM
+; ; $01 : command ROM
+; ; $02 : TMPFS
+; ; $03 : Drivers
+; ; $04 : filesystem drivers
+; type_of_rom:
+;     .byt $01
+; ; $fff1
+; parse_vector:
+;         .byt $00,$00
+; ; fff3
+; adress_commands:
+;         .addr commands_address
+; ; fff5
+; list_commands:
+;         .addr command0_str
+; ; $fff7
+; number_of_commands:
+;         .byt 12
+; signature_address:
+;         .word   rom_signature
 
-; ----------------------------------------------------------------------------
-; Version + ROM Type
-ROMDEF:
-        .addr network_start
+; ; ----------------------------------------------------------------------------
+; ; Version + ROM Type
+; ROMDEF:
+;         .addr network_start
 
-; ----------------------------------------------------------------------------
-; RESET
-rom_reset:
-        .addr   network_start
-; ----------------------------------------------------------------------------
-; IRQ Vector
-empty_rom_irq_vector:
-        .addr   IRQVECTOR ; from telestrat.inc (cc65)
+; ; ----------------------------------------------------------------------------
+; ; RESET
+; rom_reset:
+;         .addr   network_start
+; ; ----------------------------------------------------------------------------
+; ; IRQ Vector
+; empty_rom_irq_vector:
+;         .addr   IRQVECTOR ; from telestrat.inc (cc65)
 

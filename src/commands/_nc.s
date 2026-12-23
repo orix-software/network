@@ -1,46 +1,25 @@
 .proc _nc
     ;echo ‘<14>_sourcehost_ messagetext’ | nc -v -u -w 0 _syslog-host_ 514
 
-    nc_main_argsv := userzp ; 2 bytes
-    nc_main_argsc := userzp+2
-
-    nc_nb_ip      := userzp+3 ; 4 bytes
-
-    nc_ptr1       := userzp+7 ; 2 bytes
-
-    nc_ptr2       := userzp+9 ; 2 bytes
-
-
-
-    nc_ip_byte      := userzp+11 ; 4 bytes
-
+    nc_main_argsv     := userzp ; 2 bytes
+    nc_main_argsc     := userzp+2
+    nc_nb_ip          := userzp+3 ; 4 bytes
+    nc_ptr1           := userzp+7 ; 2 bytes
+    nc_ptr2           := userzp+9 ; 2 bytes
+    nc_ip_byte        := userzp+11 ; 4 bytes
     nc_dest_port_byte := userzp+15 ; 2 bytes
+    nc_length_arg     := userzp+17 ; 4 bytes
 
-    nc_length_arg := userzp+17 ; 4 bytes
+    initmainargs nc_main_argsv, nc_main_argsc, 0
 
-    XMAINARGS = $2C
-    XGETARGV = $2E
-    BRK_KERNEL XMAINARGS
-    sta     nc_main_argsv
-    sty     nc_main_argsv+1
-
-    stx     nc_main_argsc
-
-   ; cpx     #$03
-    ;bne     @missing_all
-
-    ldx     #$01 ; get arg 2 ; Get the third param
-    lda     nc_main_argsv
-    ldy     nc_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
+    getmainarg #1, (nc_main_argsv)
 
     sta     nc_ptr1
     sty     nc_ptr1+1
 
     ; get param check @arg_udp
     ldy     #$0
+
 @loop_arg_udp:
     lda     (nc_ptr1),y
     cmp     @arg_udp,y
@@ -50,18 +29,12 @@
     bne     @loop_arg_udp
 
     ; Check -s flag
-    ldx     #$04 ; get arg 2 ; Get the third param
-    lda     nc_main_argsv
-    ldy     nc_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
-
+    getmainarg #4, (nc_main_argsv)
     sta     nc_ptr1
     sty     nc_ptr1+1
 
-
     ldy     #$00
+
 @loop_arg_message:
     lda     (nc_ptr1),y
     cmp     @arg_message,y
@@ -72,13 +45,7 @@
 
     ; get the arg now
 
-    ldx     #$05 ; get arg 2 ; Get the third param
-    lda     nc_main_argsv
-    ldy     nc_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
-
+    getmainarg #5, (nc_main_argsv)
     sta     nc_ptr2
     sty     nc_ptr2+1
 
@@ -96,14 +63,7 @@
     bne     @L1
 
 @out:
-
-    ldx     #$02 ; get host
-    lda     nc_main_argsv
-    ldy     nc_main_argsv+1
-
-    BRK_KERNEL XGETARGV
-
-
+    getmainarg #2, (nc_main_argsv)
     sta     nc_ptr1
     sty     nc_ptr1+1
 
@@ -119,12 +79,11 @@
     sta     nc_ip_byte+3
     jsr     nc_debug
 
+    ; FIXME macro
     ldx     #$03 ; get host
     lda     nc_main_argsv
     ldy     nc_main_argsv+1
-
     BRK_KERNEL XGETARGV
-
 
     sta     nc_ptr1
     sty     nc_ptr1+1
@@ -141,25 +100,30 @@
 
     jsr     send
     rts
+
 @error:
     print @str_error_arg
     crlf
     rts
+
 @is_not_and_ip:
     rts
+
 @arg_udp:
     .asciiz "-u"
+
 @arg_message:
     .asciiz "-s"
+
 @missing_all:
     jsr     @error
     rts
 
 @str_error_arg:
     .asciiz "Error arg missing -u"
-send:
-main_buffer_ptr:= HRS1
 
+send:
+    main_buffer_ptr:= HRS1
     malloc 4096,main_buffer_ptr,str_oom
     sta     RES
     stx     RES+1
@@ -176,10 +140,10 @@ main_buffer_ptr:= HRS1
     rts
 
 @start:
-
     ; init buffer
     ldy     #$00
     lda     #$00
+
 @L300:
     sta     (RES),y
     iny
@@ -228,7 +192,6 @@ main_buffer_ptr:= HRS1
 
 @is_busy:
     cmp     #ENOTCONN
-
     jmp     @close_socket
 
 @close_socket:
@@ -264,9 +227,9 @@ main_buffer_ptr:= HRS1
 .ifdef debug_nc
     print   @error_send
 .endif
+
 @success_send:
     jmp     @close_socket
-
 
 current_socket:
     .res 1

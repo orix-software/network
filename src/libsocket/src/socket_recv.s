@@ -1,14 +1,18 @@
-
-;if((n = recv(sock, buffer, sizeof buffer - 1, 0)) < 0)
-;{
-    ;perror("recv()");
-    ;exit(errno);
-;}
-
-
 ; X socket
 ; AY ptr
-; RES size buffer
+
+
+; Output :
+; Y error
+; Timemout  => (#ETIMEDOUT)
+; OK  => (#EOK) - A and X contains the length
+
+.import ch395_get_int_status_sn
+.import ch395_get_glob_int_status
+.import ch395_get_recv_len_sn
+.import ch395_read_recv_buf_sn
+
+.include "ch395.inc"
 
 .proc socket_recv
     ;socket_test
@@ -16,32 +20,47 @@
     sta     ptr1
     sty     ptr1+1
 
-    lda     CH395_GINT_STAT_SOCKX,X
+    lda     CH395_GINT_STAT_SOCKX,x
     sta     socket_test
-
-
     ;CH395_GINT_STAT_SOCK0
 
 
 ;SINT_STAT_RECV
 @restart_read_interrupt_socket:
     ldx     #$00
+
 @read_bytes_test:
     stx     save_x
 
-    jsr     _ch395_get_glob_int_status
-
-
-
-
+    jsr     ch395_get_glob_int_status
 
     and     socket_test
     cmp     socket_test
     beq     @read_buffer
 
+    ldy      #$00
 
-    ldy      #$FF
 @wait:
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
     nop
     dey
     bne     @wait
@@ -56,25 +75,24 @@
     rts
 
 @read_buffer:
+    lda     save_socket_id                  ; Set socket
+    jsr     ch395_get_int_status_sn        ; Get global IRQ
 
-    lda     save_socket_id ; socket 0
-    jsr     _ch395_get_int_status_sn
-
-
-
-    and     #CH395_SINT_STAT_RECV
+    and     #CH395_SINT_STAT_RECV           ; Do we received something ?
     cmp     #CH395_SINT_STAT_RECV
     beq     @read_buffer_here
 
+.ifdef SOCKET_DEBUG
+    print   str_debug_socket_recv
+    print   str_debug_socket_recv_waiting_buffer
+    crlf
+.endif
 
     jmp     @restart_read_interrupt_socket
-    rts
-
 
 @read_buffer_here:
-
     lda     save_socket_id ; socket 0
-    jsr     _ch395_get_recv_len_sn
+    jsr     ch395_get_recv_len_sn
 
 @store:
     cmp     #$00
@@ -87,6 +105,15 @@
     sta     length_receveived
     stx     length_receveived+1
 
+.ifdef SOCKET_DEBUG
+    print   str_debug_socket_recv
+    print   str_debug_socket_recv_received_buffer
+
+    lda     length_receveived
+    ldy     length_receveived+1
+    print_int ,2,2
+    crlf
+.endif
 
     ; Read buffer
 
@@ -94,25 +121,40 @@
     ldy     length_receveived
 
     lda     save_socket_id ; socket 0
-    jsr     _ch395_read_recv_buf_sn
+    jsr     ch395_read_recv_buf_sn
 
     lda     length_receveived
     ldx     length_receveived+1
 
+    ldy     #EOK
     rts
+
 @exit_get:
-    lda     #$FF
-
+    ldy     #ETIMEDOUT
+    lda     #$00
 
     rts
+
 length_receveived:
     .res 2
+
 socket_test:
     .res 1
+
 save_x:
     .res 1
+
 save_socket_id:
     .res 1
+
+str_debug_socket_recv:
+    .asciiz "[libsocket/socket_recv.s] "
+
+str_debug_socket_recv_waiting_buffer:
+    .asciiz "Waiting recv buffer ... "
+
+str_debug_socket_recv_received_buffer:
+    .asciiz "Received recv buffer bytes : "
 .endproc
 
 CH395_GINT_STAT_SOCKX:
@@ -120,7 +162,7 @@ CH395_GINT_STAT_SOCKX:
     .byte   CH395_GINT_STAT_SOCK1
     .byte   CH395_GINT_STAT_SOCK2
     .byte   CH395_GINT_STAT_SOCK3
-    ;.byte   CH395_GINT_STAT_SOCK4
-    ;.byte   CH395_GINT_STAT_SOCK5
-    ;.byte   CH395_GINT_STAT_SOCK6
-    ;.byte   CH395_GINT_STAT_SOCK7
+    ; .byte   CH395_GINT_STAT_SOCK4
+    ; .byte   CH395_GINT_STAT_SOCK5
+    ; .byte   CH395_GINT_STAT_SOCK6
+    ; .byte   CH395_GINT_STAT_SOCK7
