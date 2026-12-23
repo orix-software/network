@@ -1,5 +1,3 @@
-
-
 .import ch395_check_exist
 .import ch395_get_ic_ver
 .import ch395_get_phy_status
@@ -30,13 +28,30 @@
 .import ch395_get_int_status_sn
 .import ch395_get_socket_status_sn
 
-.include   "../dependencies/orix-sdk/macros/SDK.mac"
-; .include   "../dependencies/orix-sdk/macros/SDK_conio.mac"
-; .include   "../dependencies/orix-sdk/macros/SDK_file.mac"
-; .include   "../dependencies/orix-sdk/macros/SDK_print.mac"
-; .include   "../dependencies/orix-sdk/macros/SDK_memory.mac"
-; .include   "../dependencies/orix-sdk/macros/SDK_mainargs.mac"
-.include   "../dependencies/orix-sdk/macros/types.mac"
+.import _dig
+.import _ping
+.import _ifcfg
+.import _ip
+.import _netchk
+.import _setmac
+.import _at
+.export version
+
+; Zero page of the libraries (segment ZEROPAGE, netdblib 2027.2 : 10 bytes). rom.cfg starts it at
+; __ZPSTART__ (weak symbol, $00 by default : RES...). The commands use userzp ($80) to userzp + 35
+; (ping, print_dec8) : the libraries get the bytes after.
+.export __ZPSTART__ : absolute = $A4
+
+; ch395.inc must be included before socket.inc (socketlib : SOCK_xxx = CH395_PROTO_TYPE_xxx)
+.include "ch395.inc"
+.include "socket.inc"
+
+.import network_start
+
+.include "macros/rom_cmd.mac"
+
+.include   "SDK.mac"
+.include   "types.mac"
 
 
 .include   "telestrat.inc"
@@ -44,9 +59,7 @@
 .include   "cpu.mac"
 .include   "errno.inc"              ; from cc65
 
-.macro  BRK_KERNEL   value
-        .byte $00,value
-.endmacro
+
 
 FROM_ASSEMBLY    = 0 ; For CH395 lib
 
@@ -54,14 +67,14 @@ libzp          := $D0
 
 ptr1_resolv    := libzp
 ptr2_resolv    := libzp+2
-userzp         := $80
+
 ;.exportzp
 ptr1           := $80
 ptr2           := $82
 ptr3           := $84
 
-NETWORK_NUMBER_OF_TRY_FOR_STACK_INIT = 255
-NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
+
+
 
 .org $c000
 
@@ -77,7 +90,16 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
     ;jmp     _gui_network
 
 
-.include "network_start.s"
+; Must be the first command : it is launched by the kernel when Orix boots (autostart, see below)
+add_command "netchk", _netchk
+add_command "dig", _dig
+add_command "ping", _ping
+add_command "ifcfg", _ifcfg
+add_command "ip", _ip
+add_command "setmac", _setmac
+add_command "at", _at
+
+;.include "network_start.s"
 
 
 ; include ch395
@@ -85,21 +107,21 @@ NETWORK_NUMBER_OF_TRY_FOR_CABLE = 255
 
 ; Libsocket
 
-.include "libsocket/include/socket.inc"
-.include "libsocket/src/bind.s"
-.include "libsocket/src/socket.s"
-.include "libsocket/src/socket_close.s"
-.include "libsocket/src/socket_send.s"
-.include "libsocket/src/socket_recv.s"
-.include "libsocket/src/socket.mac"
-.include "libsocket/src/socket_connect.mac"
-.include "libsocket/src/socket_connect_without_src_ip_and_port.mac"
-.include "libsocket/src/socket_open_test.s"
+; .include "libsocket/include/socket.inc"
+; .include "libsocket/src/bind.s"
+; .include "libsocket/src/socket.s"
+; .include "libsocket/src/socket_close.s"
+; .include "libsocket/src/socket_send.s"
+; .include "libsocket/src/socket_recv.s"
+; .include "libsocket/src/socket.mac"
+; .include "libsocket/src/socket_connect.mac"
+; .include "libsocket/src/socket_connect_without_src_ip_and_port.mac"
+; .include "libsocket/src/socket_open_test.s"
 
-; libnetdb
-.include "libnetdb/src/dns_resolv_host.s"
-.include "libnetdb/src/gethostbyname.s"
-.include "libnetdb/src/netdberror.s"
+; ; libnetdb
+; .include "libnetdb/src/dns_resolv_host.s"
+; .include "libnetdb/src/gethostbyname.s"
+; .include "libnetdb/src/netdberror.s"
 
 str_oom:
     .asciiz "OOM"
@@ -108,44 +130,38 @@ str_no_networking:
     .byte "Network is not started",$0D,$0A,$00
 ; Socket
 
+; Autostart : "AS" in $FFF1-$FFF2, the kernel launches the first command of the bank (netchk)
+; before the shell (kernel : docs/autostart.md). $0000 : no autostart
+NETWORK_AUTOSTART = 'A' + 'S' * 256
 
-.include "commands/_curl.s"
-.include "commands/_netstat.s"
-.include "commands/_telnetd.s"
-.include "commands/_ifconfig.s"
-.include "commands/_ndebug.s"
-.include "commands/_dig.s"
-.include "commands/_ifdown.s"
-.include "commands/_resvctl.s"
-.include "commands/_nc.s"
-.include "commands/_ping.s"
-.include "commands/_ip.s"
-.include "commands/_videotx.s"
-.include "commands/_netgui.s"
+set_orix_vectors $01, NETWORK_AUTOSTART, "Network 2026.4"
+set_cpu_vectors network_start, network_start, IRQVECTOR
+
+
+
+; .include "commands/_curl.s"
+; .include "commands/_netstat.s"
+; .include "commands/_telnetd.s"
+; .include "commands/_ndebug.s"
+; .include "commands/_dig.s"
+; .include "commands/_ifdown.s"
+; .include "commands/_resvctl.s"
+; .include "commands/_nc.s"
+; .include "commands/_ping.s"
+; .include "commands/_ip.s"
+; .include "commands/_videotx.s"
+; .include "commands/_netgui.s"
 
 
 ;.include "functions/resolver.s"
-.include "functions/ipstring_to_integer.s"
-.include "functions/is_a_host.s"
-.include "functions/atoi32.s"
+; .include "functions/ipstring_to_integer.s"
+; .include "functions/is_a_host.s"
+; .include "functions/atoi32.s"
 
-.include "config.s"
+; .include "config.s"
 
-.include "functions/_socketclose.s"
+; .include "functions/_socketclose.s"
 
-
-.proc init_bank
-    ldx     #$00
-    lda     #$00
-
-@loop:
-    sta     socket_state,x
-    sta     socket_protocol,x
-    inx
-    cpx     #NETWORK_MAX_SOCKET
-    bne     @loop
-    rts
-.endproc
 
 ; A and Y contains ptr of ip
 .proc   init_ip_sn
@@ -192,38 +208,11 @@ str_socket_busy:
 str_socket_use:
     .byte $0D,$0A,"Socket still used",$0D,$0A,0
 
-str_starting_network:
-    .byte $0D,$0A,"Starting network ",0
-
-str_space_20:
-    .byte "                    ",0
 
 str_space_10:
     .byte "          ",0
 
-str_space_7:
-    .byte "       ",0
 
-str_starting_dhcp:
-    .byte "Starting DHCP",0
-
-str_checking_cable:
-    .byte "Checking cable",0
-
-str_chip_network_not_found:
-    .byte "Network chip not found ...",$0D,$0A,0
-
-str_cable_disconnected:
-    .byte $0D,$0A,"Error : Cable disconnected ...",$0D,$0A,0
-
-str_impossible_to_start_stack:
-    .byte "Error : Impossible to start stack ...",$0D,$0A,0
-
-str_ok:
-   .byte $82,"[OK]",0
-
-str_nok:
-   .byte $81,"[FAILED]",0
 
 str_busy:
     .byte "Busy.",$0D,$0A,0
@@ -244,6 +233,7 @@ command5_str:
     .asciiz "dig"
 command6_str:
     .asciiz "ifdown"
+
 command7_str:
     .asciiz "resvctl"
 command8_str:
@@ -272,19 +262,19 @@ commands_text:
     .addr command11_str
     .addr command12_str
 
-commands_address:
-    .addr _netstat
-    .addr _curl
-    .addr _telnetd
-    .addr _ifconfig
-    .addr _dig
-    .addr _ifdown
-    .addr _resvctl
-    .addr _nc
-    .addr _ping
-    .addr _ip
-    .addr _videotx
-    .addr _netgui
+; commands_address:
+;     .addr _netstat
+;     .addr _curl
+;     .addr _telnetd
+;     .addr _ifconfig
+;     .addr _dig
+;     .addr _ifdown
+;     .addr _resvctl
+;     .addr _nc
+;     .addr _ping
+;     .addr _ip
+;     .addr _videotx
+;     .addr _netgui
 
 commands_version:
         .ASCIIZ "0.0.1"
@@ -293,47 +283,49 @@ rom_signature:
 	.byte   "Network " ; Space must be present
 
 version:
-    .asciiz "v2023.4"
+    .asciiz "v2026.4"
+
+
 
 ; ----------------------------------------------------------------------------
 ; Copyrights address
 
-        .res $FFF0-*
-        .org $FFF0
-; $fff0
-; $00 : empty ROM
-; $01 : command ROM
-; $02 : TMPFS
-; $03 : Drivers
-; $04 : filesystem drivers
-type_of_rom:
-    .byt $01
-; $fff1
-parse_vector:
-        .byt $00,$00
-; fff3
-adress_commands:
-        .addr commands_address
-; fff5
-list_commands:
-        .addr command0_str
-; $fff7
-number_of_commands:
-        .byt 12
-signature_address:
-        .word   rom_signature
+;     .res $FFF0-*
+;     .org $FFF0
+; ; $fff0
+; ; $00 : empty ROM
+; ; $01 : command ROM
+; ; $02 : TMPFS
+; ; $03 : Drivers
+; ; $04 : filesystem drivers
+; type_of_rom:
+;     .byt $01
+; ; $fff1
+; parse_vector:
+;         .byt $00,$00
+; ; fff3
+; adress_commands:
+;         .addr commands_address
+; ; fff5
+; list_commands:
+;         .addr command0_str
+; ; $fff7
+; number_of_commands:
+;         .byt 12
+; signature_address:
+;         .word   rom_signature
 
-; ----------------------------------------------------------------------------
-; Version + ROM Type
-ROMDEF:
-        .addr network_start
+; ; ----------------------------------------------------------------------------
+; ; Version + ROM Type
+; ROMDEF:
+;         .addr network_start
 
-; ----------------------------------------------------------------------------
-; RESET
-rom_reset:
-        .addr   network_start
-; ----------------------------------------------------------------------------
-; IRQ Vector
-empty_rom_irq_vector:
-        .addr   IRQVECTOR ; from telestrat.inc (cc65)
+; ; ----------------------------------------------------------------------------
+; ; RESET
+; rom_reset:
+;         .addr   network_start
+; ; ----------------------------------------------------------------------------
+; ; IRQ Vector
+; empty_rom_irq_vector:
+;         .addr   IRQVECTOR ; from telestrat.inc (cc65)
 

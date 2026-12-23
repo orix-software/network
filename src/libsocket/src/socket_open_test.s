@@ -5,6 +5,7 @@
 .import ch395_open_socket_sn
 .import ch395_tcp_connect_sn
 
+.include "ch395.inc"
 
 .proc socket_open_test
     ; save socket id
@@ -87,7 +88,7 @@
     beq     @connected_tcp
     ldx     save_x
     inx
-    cpx     #2
+    cpx     #$02
     bne     @waiting_for_connection
     dey
     bne     @waiting_for_connection

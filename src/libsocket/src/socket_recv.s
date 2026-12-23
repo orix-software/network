@@ -12,6 +12,8 @@
 .import ch395_get_recv_len_sn
 .import ch395_read_recv_buf_sn
 
+.include "ch395.inc"
+
 .proc socket_recv
     ;socket_test
     stx     save_socket_id

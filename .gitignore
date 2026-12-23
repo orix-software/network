@@ -1,4 +1,6 @@
 build/
 *.rom
 *.ld65
+orixlibs/*
+bpmtmp/*
 

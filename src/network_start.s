@@ -1,3 +1,14 @@
+.import stack_ip_started_flag
+
+
+.include "network.inc"
+
+
+.import version
+
+.import str_space_7
+.import str_starting_network
+.import ip_str
 
 .import ch395_check_exist
 .import ch395_set_fun_para
@@ -9,8 +20,14 @@
 .import ch395_dhcp_enable
 .import ch395_get_glob_int_status
 
+.include "ch395.inc"
+.include "telestrat.inc"
+.include "SDK_print.mac"
+.include "SDK_conio.mac"
+
+.export network_start
+
 .proc network_start
-    jsr     init_bank
     print   str_starting_network
 
     print   version
@@ -127,8 +144,8 @@
     ; Waiting for dhcp
 @L2:
     jsr     ch395_get_glob_int_status
-    and     #GINT_STAT_DHCP
-    cmp     #GINT_STAT_DHCP
+    and     #CH395_GINT_STAT_DHCP
+    cmp     #CH395_GINT_STAT_DHCP
     bne     @L2
 
 @dhcp_enabled:
@@ -152,3 +169,27 @@
     ;jsr     _ch395_reset_all
     rts
 .endproc
+
+str_cable_disconnected:
+    .byte $0D,$0A,"Error : Cable disconnected ...",$0D,$0A,0
+
+str_starting_dhcp:
+    .byte "Starting DHCP",0
+
+str_space_20:
+    .byte "                    ",0
+
+str_checking_cable:
+    .byte "Checking cable",0
+
+str_ok:
+   .byte $82,"[OK]",0
+
+str_chip_network_not_found:
+    .byte "Network chip not found ...",$0D,$0A,0
+
+str_nok:
+   .byte $81,"[FAILED]",0
+
+str_impossible_to_start_stack:
+    .byte "Error : Impossible to start stack ...",$0D,$0A,0
